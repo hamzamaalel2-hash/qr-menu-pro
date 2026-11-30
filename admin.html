@@ -6,7 +6,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>QR Menu Studio - Super Admin</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f4f5f7;color:#222;font-family:Arial,sans-serif}
@@ -24,13 +23,12 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .restaurant{border:1px solid #eee;padding:17px;border-radius:10px;margin-top:14px}
 .restaurant p{color:#666;font-size:14px}
 .hidden{display:none!important}
-.message{font-size:14px;margin-top:12px}
-.status{font-weight:bold}
+.message{font-size:14px;margin-top:12px;white-space:pre-wrap}
+.logo-preview{width:150px;height:150px;object-fit:contain;background:#f4f5f7;border:1px solid #ddd;border-radius:12px;padding:8px;display:block;margin:10px 0}
 a{color:#173c35}
 @media(max-width:600px){.grid{grid-template-columns:1fr}.card{padding:16px}}
 </style>
 </head>
-
 <body>
 
 <header>
@@ -39,16 +37,12 @@ a{color:#173c35}
 </header>
 
 <main>
-
 <section id="loginSection" class="card">
 <h3>Connexion administrateur</h3>
-
 <label>Email</label>
 <input id="email" type="email" placeholder="Votre email">
-
 <label>Mot de passe</label>
 <input id="password" type="password" placeholder="Mot de passe">
-
 <button id="loginBtn">Se connecter</button>
 <p id="loginMessage" class="message"></p>
 </section>
@@ -57,13 +51,10 @@ a{color:#173c35}
 
 <div class="card">
 <h3>Ajouter un restaurant</h3>
-
 <label>Nom du restaurant</label>
 <input id="restaurantName" placeholder="Ex: Urban Menu">
-
 <label>Adresse du lien (slug)</label>
 <input id="restaurantSlug" placeholder="Ex: urban-menu">
-
 <label>Abonnement</label>
 <select id="restaurantPlan">
 <option value="basic">Basic</option>
@@ -71,22 +62,10 @@ a{color:#173c35}
 </select>
 
 <div class="grid">
-<div>
-<label>Couleur principale</label>
-<input id="primaryColor" type="color" value="#173c35">
-</div>
-<div>
-<label>Couleur secondaire</label>
-<input id="secondaryColor" type="color" value="#d8c59a">
-</div>
-<div>
-<label>Arrière-plan</label>
-<input id="backgroundColor" type="color" value="#f5f6f0">
-</div>
-<div>
-<label>Couleur du texte</label>
-<input id="textColor" type="color" value="#222222">
-</div>
+<div><label>Couleur principale</label><input id="primaryColor" type="color" value="#173c35"></div>
+<div><label>Couleur secondaire</label><input id="secondaryColor" type="color" value="#d8c59a"></div>
+<div><label>Arrière-plan</label><input id="backgroundColor" type="color" value="#f5f6f0"></div>
+<div><label>Couleur du texte</label><input id="textColor" type="color" value="#222222"></div>
 </div>
 
 <button id="addRestaurantBtn">Ajouter le restaurant</button>
@@ -100,7 +79,6 @@ a{color:#173c35}
 
 <div id="editSection" class="card hidden">
 <h3>Modifier un restaurant</h3>
-
 <input type="hidden" id="editId">
 
 <label>Nom du restaurant</label>
@@ -109,8 +87,16 @@ a{color:#173c35}
 <label>Slug</label>
 <input id="editSlug">
 
-<label>Logo URL</label>
-<input id="editLogo" placeholder="https://...">
+<label>Logo du restaurant</label>
+<input id="editLogo" placeholder="Lien direct de l'image (optionnel)">
+
+<label>Ou choisir un logo depuis le téléphone / ordinateur</label>
+<input id="logoFile" type="file" accept="image/jpeg,image/png,image/webp">
+
+<img id="logoPreview" class="logo-preview hidden" alt="Aperçu du logo">
+
+<button id="uploadLogoBtn" type="button">Télécharger le logo</button>
+<p id="logoMessage" class="message"></p>
 
 <label>Abonnement</label>
 <select id="editPlan">
@@ -119,22 +105,10 @@ a{color:#173c35}
 </select>
 
 <div class="grid">
-<div>
-<label>Couleur principale</label>
-<input id="editPrimary" type="color">
-</div>
-<div>
-<label>Couleur secondaire</label>
-<input id="editSecondary" type="color">
-</div>
-<div>
-<label>Arrière-plan</label>
-<input id="editBackground" type="color">
-</div>
-<div>
-<label>Couleur du texte</label>
-<input id="editText" type="color">
-</div>
+<div><label>Couleur principale</label><input id="editPrimary" type="color"></div>
+<div><label>Couleur secondaire</label><input id="editSecondary" type="color"></div>
+<div><label>Arrière-plan</label><input id="editBackground" type="color"></div>
+<div><label>Couleur du texte</label><input id="editText" type="color"></div>
 </div>
 
 <label>État du restaurant</label>
@@ -147,43 +121,38 @@ a{color:#173c35}
 <button id="cancelEditBtn" class="secondary">Annuler</button>
 <p id="editMessage" class="message"></p>
 </div>
-
 </section>
 </main>
 
 <script>
-const SUPABASE_URL = "https://cfcdglrftthgipomlzol.supabase.co";
-const SUPABASE_KEY = "sb_publishable_yTvwK5CS2zMQkSzkxgWpGw__0v_MXPC";
+const SUPABASE_URL="https://cfcdglrftthgipomlzol.supabase.co";
+const SUPABASE_KEY="sb_publishable_yTvwK5CS2zMQkSzkxgWpGw__0v_MXPC";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=id=>document.getElementById(id);
 
-const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-const $ = id => document.getElementById(id);
-
-function msg(id, text, color = "#b3261e") {
-  $(id).textContent = text;
-  $(id).style.color = color;
+function msg(id,text,color="#b3261e"){
+  $(id).textContent=text;
+  $(id).style.color=color;
 }
 
-function showLogin() {
+function showLogin(){
   $("loginSection").classList.remove("hidden");
   $("dashboard").classList.add("hidden");
   $("logoutBtn").classList.add("hidden");
 }
 
-async function checkAdmin() {
-  const {data:{session}} = await db.auth.getSession();
+async function checkAdmin(){
+  const {data:{session}}=await db.auth.getSession();
 
-  if (!session) {
-    showLogin();
-    return;
-  }
+  if(!session){showLogin();return;}
 
-  const {data:profile,error} = await db
+  const {data:profile,error}=await db
     .from("profiles")
     .select("role")
     .eq("id",session.user.id)
     .single();
 
-  if (error || !profile || profile.role !== "super_admin") {
+  if(error||!profile||profile.role!=="super_admin"){
     await db.auth.signOut();
     showLogin();
     msg("loginMessage","Accès réservé au Super Admin.");
@@ -193,23 +162,18 @@ async function checkAdmin() {
   $("loginSection").classList.add("hidden");
   $("dashboard").classList.remove("hidden");
   $("logoutBtn").classList.remove("hidden");
-
   await loadRestaurants();
 }
 
 $("loginBtn").addEventListener("click",async()=>{
   msg("loginMessage","Connexion en cours...","#173c35");
 
-  const {error} = await db.auth.signInWithPassword({
+  const {error}=await db.auth.signInWithPassword({
     email:$("email").value.trim(),
     password:$("password").value
   });
 
-  if(error){
-    msg("loginMessage",error.message);
-    return;
-  }
-
+  if(error){msg("loginMessage",error.message);return;}
   await checkAdmin();
 });
 
@@ -219,27 +183,22 @@ $("logoutBtn").addEventListener("click",async()=>{
 });
 
 $("addRestaurantBtn").addEventListener("click",async()=>{
-  const name = $("restaurantName").value.trim();
-
-  const slug = $("restaurantSlug").value
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9-]/g,"-")
-    .replace(/-+/g,"-")
+  const name=$("restaurantName").value.trim();
+  const slug=$("restaurantSlug").value.trim().toLowerCase()
+    .replace(/[^a-z0-9-]/g,"-").replace(/-+/g,"-")
     .replace(/^-|-$/g,"");
 
-  if(!name || !slug){
+  if(!name||!slug){
     msg("formMessage","Remplissez le nom et le slug.");
     return;
   }
 
-  const button = $("addRestaurantBtn");
-  button.disabled = true;
+  const button=$("addRestaurantBtn");
+  button.disabled=true;
   msg("formMessage","Enregistrement...","#173c35");
 
-  const {error} = await db.from("restaurants").insert({
-    name,
-    slug,
+  const {error}=await db.from("restaurants").insert({
+    name,slug,
     plan:$("restaurantPlan").value,
     primary_color:$("primaryColor").value,
     secondary_color:$("secondaryColor").value,
@@ -248,63 +207,51 @@ $("addRestaurantBtn").addEventListener("click",async()=>{
     active:true
   });
 
-  button.disabled = false;
+  button.disabled=false;
 
-  if(error){
-    msg("formMessage",error.message);
-    return;
-  }
+  if(error){msg("formMessage",error.message);return;}
 
   msg("formMessage","Restaurant ajouté avec succès !","green");
-
-  $("restaurantName").value = "";
-  $("restaurantSlug").value = "";
-
+  $("restaurantName").value="";
+  $("restaurantSlug").value="";
   await loadRestaurants();
 });
 
 async function loadRestaurants(){
-  const list = $("restaurantList");
-  list.textContent = "Chargement...";
+  const list=$("restaurantList");
+  list.textContent="Chargement...";
 
-  const {data,error} = await db
-    .from("restaurants")
+  const {data,error}=await db.from("restaurants")
     .select("id,name,slug,plan,active,logo_url,primary_color,secondary_color,background_color,text_color")
     .order("created_at",{ascending:false});
 
-  if(error){
-    list.textContent = "Erreur: " + error.message;
-    return;
-  }
+  if(error){list.textContent="Erreur: "+error.message;return;}
 
-  list.innerHTML = "";
+  list.innerHTML="";
 
-  if(!data || data.length === 0){
-    list.textContent = "Aucun restaurant.";
+  if(!data||data.length===0){
+    list.textContent="Aucun restaurant.";
     return;
   }
 
   data.forEach(r=>{
-    const box = document.createElement("div");
-    box.className = "restaurant";
+    const box=document.createElement("div");
+    box.className="restaurant";
 
-    const title = document.createElement("h3");
-    title.textContent = r.name;
+    const title=document.createElement("h3");
+    title.textContent=r.name;
 
-    const info = document.createElement("p");
-    info.textContent =
-      "Lien: " + r.slug +
-      " | Plan: " + r.plan.toUpperCase() +
-      " | " + (r.active ? "Actif" : "Désactivé");
+    const info=document.createElement("p");
+    info.textContent="Lien: "+r.slug+" | Plan: "+r.plan.toUpperCase()+" | "+(r.active?"Actif":"Désactivé");
 
-    const edit = document.createElement("button");
-    edit.textContent = "Modifier";
+    const edit=document.createElement("button");
+    edit.textContent="Modifier";
     edit.addEventListener("click",()=>openEdit(r));
 
-    const link = document.createElement("a");
-    link.href = "./?id=" + encodeURIComponent(r.slug);
-    link.target = "_blank";
-    link.textContent = "Voir le menu";
+    const link=document.createElement("a");
+    link.href="./?id="+encodeURIComponent(r.slug);
+    link.target="_blank";
+    link.textContent="Voir le menu";
 
     box.append(title,info,edit,link);
     list.appendChild(box);
@@ -312,64 +259,146 @@ async function loadRestaurants(){
 }
 
 function openEdit(r){
-  $("editId").value = r.id;
-  $("editName").value = r.name || "";
-  $("editSlug").value = r.slug || "";
-  $("editLogo").value = r.logo_url || "";
-  $("editPlan").value = r.plan || "basic";
+  $("editId").value=r.id;
+  $("editName").value=r.name||"";
+  $("editSlug").value=r.slug||"";
+  $("editLogo").value=r.logo_url||"";
+  $("editPlan").value=r.plan||"basic";
 
-  $("editPrimary").value = r.primary_color || "#173c35";
-  $("editSecondary").value = r.secondary_color || "#d8c59a";
-  $("editBackground").value = r.background_color || "#f5f6f0";
-  $("editText").value = r.text_color || "#222222";
+  $("editPrimary").value=r.primary_color||"#173c35";
+  $("editSecondary").value=r.secondary_color||"#d8c59a";
+  $("editBackground").value=r.background_color||"#f5f6f0";
+  $("editText").value=r.text_color||"#222222";
+  $("editActive").value=String(r.active);
 
-  $("editActive").value = String(r.active);
-  $("editMessage").textContent = "";
+  $("logoFile").value="";
+  $("logoMessage").textContent="";
+  $("editMessage").textContent="";
+
+  if(r.logo_url){
+    $("logoPreview").src=r.logo_url;
+    $("logoPreview").classList.remove("hidden");
+  }else{
+    $("logoPreview").classList.add("hidden");
+  }
 
   $("editSection").classList.remove("hidden");
   $("editSection").scrollIntoView({behavior:"smooth"});
 }
 
-$("saveEditBtn").addEventListener("click",async()=>{
-  const id = $("editId").value;
-  const name = $("editName").value.trim();
+$("logoFile").addEventListener("change",()=>{
+  const file=$("logoFile").files[0];
+  if(!file)return;
 
-  const slug = $("editSlug").value
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9-]/g,"-")
-    .replace(/-+/g,"-")
+  if(!["image/jpeg","image/png","image/webp"].includes(file.type)){
+    msg("logoMessage","Format accepté: JPG, PNG ou WEBP.");
+    $("logoFile").value="";
+    return;
+  }
+
+  if(file.size>5*1024*1024){
+    msg("logoMessage","Le logo doit faire moins de 5 MB.");
+    $("logoFile").value="";
+    return;
+  }
+
+  const previewUrl=URL.createObjectURL(file);
+  $("logoPreview").src=previewUrl;
+  $("logoPreview").classList.remove("hidden");
+  msg("logoMessage","Image prête. Cliquez sur Télécharger le logo.","#173c35");
+});
+
+$("uploadLogoBtn").addEventListener("click",async()=>{
+  const file=$("logoFile").files[0];
+  const restaurantId=$("editId").value;
+
+  if(!restaurantId){
+    msg("logoMessage","Choisissez d'abord un restaurant.");
+    return;
+  }
+
+  if(!file){
+    msg("logoMessage","Choisissez une image depuis votre appareil.");
+    return;
+  }
+
+  if(!["image/jpeg","image/png","image/webp"].includes(file.type)){
+    msg("logoMessage","Format accepté: JPG, PNG ou WEBP.");
+    return;
+  }
+
+  if(file.size>5*1024*1024){
+    msg("logoMessage","Le logo doit faire moins de 5 MB.");
+    return;
+  }
+
+  const button=$("uploadLogoBtn");
+  button.disabled=true;
+  msg("logoMessage","Téléchargement en cours...","#173c35");
+
+  const extension=file.type==="image/png"?"png":
+    file.type==="image/webp"?"webp":"jpg";
+
+  const filePath=restaurantId+"/"+Date.now()+"."+extension;
+
+  const {error:uploadError}=await db.storage
+    .from("restaurant-logos")
+    .upload(filePath,file,{
+      contentType:file.type,
+      upsert:false
+    });
+
+  if(uploadError){
+    button.disabled=false;
+    msg("logoMessage","Erreur upload: "+uploadError.message);
+    return;
+  }
+
+  const {data}=db.storage
+    .from("restaurant-logos")
+    .getPublicUrl(filePath);
+
+  $("editLogo").value=data.publicUrl;
+  $("logoPreview").src=data.publicUrl;
+  $("logoPreview").classList.remove("hidden");
+
+  button.disabled=false;
+  $("logoFile").value="";
+  msg("logoMessage","Logo téléchargé ! Cliquez maintenant sur Enregistrer les modifications.","green");
+});
+
+$("saveEditBtn").addEventListener("click",async()=>{
+  const id=$("editId").value;
+  const name=$("editName").value.trim();
+
+  const slug=$("editSlug").value.trim().toLowerCase()
+    .replace(/[^a-z0-9-]/g,"-").replace(/-+/g,"-")
     .replace(/^-|-$/g,"");
 
-  if(!name || !slug){
+  if(!name||!slug){
     msg("editMessage","Le nom et le slug sont obligatoires.");
     return;
   }
 
-  const button = $("saveEditBtn");
-  button.disabled = true;
+  const button=$("saveEditBtn");
+  button.disabled=true;
   msg("editMessage","Enregistrement...","#173c35");
 
-  const {error} = await db.from("restaurants")
-    .update({
-      name,
-      slug,
-      logo_url:$("editLogo").value.trim() || null,
-      plan:$("editPlan").value,
-      primary_color:$("editPrimary").value,
-      secondary_color:$("editSecondary").value,
-      background_color:$("editBackground").value,
-      text_color:$("editText").value,
-      active:$("editActive").value === "true"
-    })
-    .eq("id",id);
+  const {error}=await db.from("restaurants").update({
+    name,
+    slug,
+    logo_url:$("editLogo").value.trim()||null,
+    plan:$("editPlan").value,
+    primary_color:$("editPrimary").value,
+    secondary_color:$("editSecondary").value,
+    background_color:$("editBackground").value,
+    text_color:$("editText").value,
+    active:$("editActive").value==="true"
+  }).eq("id",id);
 
-  button.disabled = false;
+  button.disabled=false;
 
-  if(error){
-    msg("editMessage",error.message);
-    return;
-  }
+  if(error){msg("editMessage",error.message);return;}
 
   msg("editMessage","Modifications enregistrées !","green");
   await loadRestaurants();
@@ -381,6 +410,6 @@ $("cancelEditBtn").addEventListener("click",()=>{
 
 checkAdmin();
 </script>
-
 </body>
 </html>
+
