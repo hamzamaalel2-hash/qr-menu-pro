@@ -4,9 +4,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Restaurant Manager</title>
+<title>QR Menu Studio - Restaurant Manager</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:Arial,sans-serif;background:#f5f6f0;color:#222;padding:16px}
@@ -14,25 +14,16 @@ body{font-family:Arial,sans-serif;background:#f5f6f0;color:#222;padding:16px}
 .card{background:white;padding:22px;border-radius:14px;margin-bottom:20px;box-shadow:0 4px 15px #0001}
 h1,h2{color:#173c35;margin-bottom:15px}
 h2{font-size:21px}
-input,select,textarea{
- width:100%;padding:12px;margin:7px 0 14px;
- border:1px solid #ddd;border-radius:8px;font-size:15px
-}
+input,select,textarea{width:100%;padding:12px;margin:7px 0 14px;border:1px solid #ddd;border-radius:8px;font-size:15px}
 textarea{min-height:75px;resize:vertical}
 label{font-size:14px;font-weight:bold}
-button{
- border:0;padding:11px 15px;border-radius:8px;
- cursor:pointer;font-weight:bold;margin:3px
-}
+button{border:0;padding:11px 15px;border-radius:8px;cursor:pointer;font-weight:bold;margin:3px}
 .primary{background:#173c35;color:white}
 .edit{background:#e8e2d2;color:#173c35}
 .delete{background:#ffe5e5;color:#a00000}
 .cancel{background:#eee;color:#333}
-.item{
- display:flex;align-items:center;gap:13px;
- padding:13px 0;border-bottom:1px solid #eee
-}
-.item img{width:75px;height:75px;object-fit:cover;border-radius:9px}
+.item{display:flex;align-items:center;gap:13px;padding:13px 0;border-bottom:1px solid #eee}
+.item img.product-image{width:75px;height:75px;object-fit:cover;border-radius:9px}
 .item-info{flex:1;min-width:0}
 .item-info strong{display:block;color:#173c35}
 .item-info small{color:#777}
@@ -42,14 +33,18 @@ button{
 .checkline{display:flex;align-items:center;gap:8px;margin:10px 0}
 .checkline input{width:auto;margin:0}
 #preview{width:110px;height:110px;object-fit:cover;border-radius:10px;display:none;margin:8px 0}
+.table-qr{margin-top:14px;padding:15px;background:#f8f8f5;border-radius:10px;text-align:center}
+.qr-image{display:flex;justify-content:center;margin:12px auto;background:white;padding:12px;width:max-content}
+.qr-image img,.qr-image canvas{max-width:100%;height:auto}
+.table-qr p{font-size:13px;color:#666;margin:8px}
 @media(max-width:550px){
  .item{align-items:flex-start;flex-wrap:wrap}
  .item-info{min-width:55%}
  .actions{width:100%}
+ .card{padding:16px}
 }
 </style>
 </head>
-
 <body>
 <div class="container">
 
@@ -71,6 +66,22 @@ button{
 </div>
 
 <div class="card">
+<h2>Gestion des tables</h2>
+<p>Ajoutez une table pour générer son QR Code individuel.</p>
+
+<label>Numéro de la table</label>
+<input id="tableNumber" type="number" min="1" step="1" placeholder="Ex: 1">
+
+<button class="primary" id="addTableBtn" onclick="addTable()">+ Ajouter une table</button>
+<p id="tableMessage"></p>
+
+<hr style="border:0;border-top:1px solid #eee;margin:18px 0">
+
+<h3 style="color:#173c35;margin-bottom:12px">Mes tables</h3>
+<div id="tablesList">Chargement...</div>
+</div>
+
+<div class="card">
 <h2>Ajouter une catégorie</h2>
 <label>Nom en français</label>
 <input id="catFr" placeholder="Ex: Boissons">
@@ -85,24 +96,18 @@ button{
 
 <label>Nom en français</label>
 <input id="productFr" placeholder="Ex: Cappuccino">
-
 <label>Nom en arabe</label>
 <input id="productAr" placeholder="مثال: كابتشينو">
-
 <label>Description en français</label>
 <textarea id="descFr" placeholder="Description du produit"></textarea>
-
 <label>Description en arabe</label>
 <textarea id="descAr" placeholder="وصف المنتوج"></textarea>
-
 <label>Prix (TND)</label>
 <input id="price" type="number" min="0" step="0.001" placeholder="5.000">
-
 <label>Catégorie</label>
 <select id="categorySelect">
 <option value="">Sans catégorie</option>
 </select>
-
 <label>Photo du produit</label>
 <input id="imageFile" type="file" accept="image/jpeg,image/png,image/webp">
 <img id="preview" alt="Aperçu">
@@ -126,44 +131,43 @@ button{
 </div>
 
 <script>
-const SUPABASE_URL = "https://cfcdglrftthgipomlzol.supabase.co";
-const SUPABASE_KEY = "sb_publishable_yTvwK5CS2zMQkSzkxgWpGw__0v_MXPC";
-const db = supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const SUPABASE_URL="https://cfcdglrftthgipomlzol.supabase.co";
+const SUPABASE_KEY="sb_publishable_yTvwK5CS2zMQkSzkxgWpGw__0v_MXPC";
+const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
-let restaurantId = null;
-let editingProductId = null;
-let categories = [];
-let currentImageUrl = "";
+let restaurantId=null;
+let restaurantSlug="";
+let editingProductId=null;
+let categories=[];
+let currentImageUrl="";
+
+function el(id){return document.getElementById(id)}
 
 async function login(){
- const email=document.getElementById("email").value.trim();
- const password=document.getElementById("password").value;
-
+ const email=el("email").value.trim();
+ const password=el("password").value;
  const {data,error}=await db.auth.signInWithPassword({email,password});
 
  if(error){
-  document.getElementById("loginMessage").textContent=error.message;
+  el("loginMessage").textContent=error.message;
   return;
  }
  await startDashboard(data.user);
 }
 
 async function startDashboard(user){
- document.getElementById("loginBox").classList.add("hidden");
- document.getElementById("dashboard").classList.remove("hidden");
+ el("loginBox").classList.add("hidden");
+ el("dashboard").classList.remove("hidden");
 
  const {data:membership,error}=await db
- .from("restaurant_members")
- .select("restaurant_id")
- .eq("user_id",user.id)
- .eq("role","owner");
+  .from("restaurant_members")
+  .select("restaurant_id")
+  .eq("user_id",user.id)
+  .eq("role","owner");
 
- if(error){
-  alert(error.message);
-  return;
- }
+ if(error){alert(error.message);return;}
 
- if(!membership || membership.length===0){
+ if(!membership||membership.length===0){
   alert("Ce compte n'est pas encore associé à un restaurant.");
   return;
  }
@@ -171,37 +175,228 @@ async function startDashboard(user){
  restaurantId=membership[0].restaurant_id;
 
  const {data:restaurant,error:restaurantError}=await db
- .from("restaurants")
- .select("name")
- .eq("id",restaurantId)
- .single();
+  .from("restaurants")
+  .select("name,slug")
+  .eq("id",restaurantId)
+  .single();
 
- if(restaurantError){
-  alert(restaurantError.message);
-  return;
- }
+ if(restaurantError){alert(restaurantError.message);return;}
 
- document.getElementById("restaurantName").textContent=restaurant.name;
+ restaurantSlug=restaurant.slug;
+ el("restaurantName").textContent=restaurant.name;
 
+ await loadTables();
  await loadCategories();
  await loadProducts();
 }
 
-async function loadCategories(){
- const {data,error}=await db
- .from("categories")
- .select("*")
- .eq("restaurant_id",restaurantId)
- .order("sort_order");
+/* GESTION DES TABLES */
 
- if(error){
-  showMessage(error.message);
+function makeToken(){
+ if(window.crypto&&crypto.randomUUID)return crypto.randomUUID();
+ return Date.now().toString(36)+Math.random().toString(36).slice(2);
+}
+
+async function addTable(){
+ const number=Number(el("tableNumber").value);
+
+ if(!Number.isInteger(number)||number<1){
+  el("tableMessage").textContent="Entrez un numéro de table valide.";
   return;
  }
 
+ const button=el("addTableBtn");
+ button.disabled=true;
+ el("tableMessage").textContent="Création de la table...";
+
+ try{
+  const {data:existing,error:checkError}=await db
+   .from("restaurant_tables")
+   .select("id")
+   .eq("restaurant_id",restaurantId)
+   .eq("table_number",number);
+
+  if(checkError)throw checkError;
+
+  if(existing&&existing.length){
+   el("tableMessage").textContent="Cette table existe déjà.";
+   return;
+  }
+
+  const {error}=await db.from("restaurant_tables").insert({
+   restaurant_id:restaurantId,
+   table_number:number,
+   qr_token:makeToken(),
+   active:true
+  });
+
+  if(error)throw error;
+
+  el("tableNumber").value="";
+  el("tableMessage").textContent="Table ajoutée avec succès !";
+  await loadTables();
+
+ }catch(error){
+  el("tableMessage").textContent="Erreur: "+error.message;
+ }finally{
+  button.disabled=false;
+ }
+}
+
+async function loadTables(){
+ const list=el("tablesList");
+ list.textContent="Chargement...";
+
+ const {data,error}=await db
+  .from("restaurant_tables")
+  .select("id,table_number,qr_token,active")
+  .eq("restaurant_id",restaurantId)
+  .order("table_number",{ascending:true});
+
+ if(error){
+  list.textContent="Erreur: "+error.message;
+  return;
+ }
+
+ list.innerHTML="";
+
+ if(!data||data.length===0){
+  list.textContent="Aucune table pour le moment.";
+  return;
+ }
+
+ data.forEach(table=>{
+  const row=document.createElement("div");
+  row.className="item";
+
+  const info=document.createElement("div");
+  info.className="item-info";
+
+  const title=document.createElement("strong");
+  title.textContent="Table "+table.table_number;
+
+  const status=document.createElement("small");
+  status.textContent=table.active?"Active":"Désactivée";
+
+  info.append(title,status);
+
+  const actions=document.createElement("div");
+  actions.className="actions";
+
+  const qrButton=document.createElement("button");
+  qrButton.className="primary";
+  qrButton.textContent="Afficher QR";
+  qrButton.onclick=()=>showTableQR(table,row);
+
+  const deleteButton=document.createElement("button");
+  deleteButton.className="delete";
+  deleteButton.textContent="Supprimer";
+  deleteButton.onclick=()=>deleteTable(table.id);
+
+  actions.append(qrButton,deleteButton);
+  row.append(info,actions);
+  list.appendChild(row);
+ });
+}
+
+function showTableQR(table,row){
+ const old=row.querySelector(".table-qr");
+ if(old){
+  old.remove();
+  return;
+ }
+
+ const panel=document.createElement("div");
+ panel.className="table-qr";
+ panel.style.width="100%";
+
+ const heading=document.createElement("strong");
+ heading.textContent="QR Code — Table "+table.table_number;
+
+ const qrHolder=document.createElement("div");
+ qrHolder.className="qr-image";
+
+ const downloadButton=document.createElement("button");
+ downloadButton.className="primary";
+ downloadButton.textContent="Télécharger QR en PNG";
+ downloadButton.disabled=true;
+
+ const note=document.createElement("p");
+ note.textContent="Image PNG prête à être enregistrée et imprimée.";
+
+ panel.append(heading,qrHolder,downloadButton,note);
+ row.appendChild(panel);
+
+ const menuUrl=
+  "https://hamzamaalel2-hash.github.io/qr-menu-pro/?id="+
+  encodeURIComponent(restaurantSlug)+
+  "&table="+encodeURIComponent(table.qr_token)+
+  "&table_number="+encodeURIComponent(table.table_number);
+
+ try{
+  new QRCode(qrHolder,{
+   text:menuUrl,
+   width:280,
+   height:280,
+   colorDark:"#000000",
+   colorLight:"#ffffff",
+   correctLevel:QRCode.CorrectLevel.H
+  });
+
+  setTimeout(()=>{
+   const canvas=qrHolder.querySelector("canvas");
+   if(!canvas){
+    note.textContent="Impossible de générer le QR Code. Actualisez la page.";
+    return;
+   }
+
+   downloadButton.disabled=false;
+   downloadButton.onclick=()=>{
+    const png=canvas.toDataURL("image/png");
+    const link=document.createElement("a");
+    link.href=png;
+    link.download="QR-Table-"+table.table_number+".png";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+   };
+  },300);
+
+ }catch(error){
+  note.textContent="Erreur QR: "+error.message;
+ }
+}
+
+async function deleteTable(id){
+ if(!confirm("Supprimer cette table ?"))return;
+
+ const {error}=await db.from("restaurant_tables")
+  .delete()
+  .eq("id",id)
+  .eq("restaurant_id",restaurantId);
+
+ if(error){
+  el("tableMessage").textContent=error.message;
+  return;
+ }
+
+ el("tableMessage").textContent="Table supprimée.";
+ await loadTables();
+}
+
+/* GESTION DES CATEGORIES */
+
+async function loadCategories(){
+ const {data,error}=await db.from("categories")
+  .select("*")
+  .eq("restaurant_id",restaurantId)
+  .order("sort_order");
+
+ if(error){showMessage(error.message);return;}
+
  categories=data||[];
 
- const select=document.getElementById("categorySelect");
+ const select=el("categorySelect");
  select.innerHTML='<option value="">Sans catégorie</option>';
 
  categories.forEach(cat=>{
@@ -211,7 +406,7 @@ async function loadCategories(){
   select.appendChild(option);
  });
 
- const list=document.getElementById("categoriesList");
+ const list=el("categoriesList");
  list.innerHTML="";
 
  categories.forEach(cat=>{
@@ -249,17 +444,16 @@ async function loadCategories(){
 }
 
 async function addCategory(){
- const name_fr=document.getElementById("catFr").value.trim();
- const name_ar=document.getElementById("catAr").value.trim();
+ const name_fr=el("catFr").value.trim();
+ const name_ar=el("catAr").value.trim();
 
- if(!name_fr && !name_ar){
+ if(!name_fr&&!name_ar){
   showMessage("Entrez un nom de catégorie.");
   return;
  }
 
  const nextOrder=categories.length
-  ? Math.max(...categories.map(c=>c.sort_order||0))+1
-  : 1;
+  ?Math.max(...categories.map(c=>c.sort_order||0))+1:1;
 
  const {error}=await db.from("categories").insert({
   restaurant_id:restaurantId,
@@ -271,8 +465,8 @@ async function addCategory(){
 
  if(error){showMessage(error.message);return;}
 
- document.getElementById("catFr").value="";
- document.getElementById("catAr").value="";
+ el("catFr").value="";
+ el("catAr").value="";
  showMessage("Catégorie ajoutée !");
  await loadCategories();
 }
@@ -322,9 +516,11 @@ async function deleteCategory(id){
  await loadCategories();
 }
 
-document.getElementById("imageFile").addEventListener("change",function(){
+/* GESTION DES IMAGES */
+
+el("imageFile").addEventListener("change",function(){
  const file=this.files[0];
- const preview=document.getElementById("preview");
+ const preview=el("preview");
 
  if(!file){preview.style.display="none";return;}
 
@@ -348,8 +544,7 @@ async function uploadImage(file){
  const extension=file.name.split(".").pop().toLowerCase();
  const path=restaurantId+"/"+crypto.randomUUID()+"."+extension;
 
- const {error}=await db.storage
-  .from("product-images")
+ const {error}=await db.storage.from("product-images")
   .upload(path,file,{contentType:file.type,upsert:false});
 
  if(error)throw error;
@@ -358,18 +553,21 @@ async function uploadImage(file){
  return data.publicUrl;
 }
 
-async function saveProduct(){
- const name_fr=document.getElementById("productFr").value.trim();
- const name_ar=document.getElementById("productAr").value.trim();
- const description_fr=document.getElementById("descFr").value.trim();
- const description_ar=document.getElementById("descAr").value.trim();
- const price=Number(document.getElementById("price").value);
- const category_id=document.getElementById("categorySelect").value||null;
- const available=document.getElementById("available").checked;
- const file=document.getElementById("imageFile").files[0];
+/* GESTION DES PRODUITS */
 
- if(!name_fr && !name_ar){showMessage("Entrez le nom du produit.");return;}
- if(document.getElementById("price").value==="" || !Number.isFinite(price) || price<0){
+async function saveProduct(){
+ const name_fr=el("productFr").value.trim();
+ const name_ar=el("productAr").value.trim();
+ const description_fr=el("descFr").value.trim();
+ const description_ar=el("descAr").value.trim();
+ const price=Number(el("price").value);
+ const category_id=el("categorySelect").value||null;
+ const available=el("available").checked;
+ const file=el("imageFile").files[0];
+
+ if(!name_fr&&!name_ar){showMessage("Entrez le nom du produit.");return;}
+
+ if(el("price").value===""||!Number.isFinite(price)||price<0){
   showMessage("Entrez un prix valide.");return;
  }
 
@@ -379,10 +577,7 @@ async function saveProduct(){
 
  try{
   let image_url=currentImageUrl;
-
-  if(file){
-   image_url=await uploadImage(file);
-  }
+  if(file)image_url=await uploadImage(file);
 
   const product={
    restaurant_id:restaurantId,
@@ -422,7 +617,7 @@ async function saveProduct(){
 }
 
 async function loadProducts(){
- const list=document.getElementById("productsList");
+ const list=el("productsList");
  list.textContent="Chargement...";
 
  const {data,error}=await db.from("products")
@@ -434,7 +629,7 @@ async function loadProducts(){
 
  list.innerHTML="";
 
- if(!data || data.length===0){
+ if(!data||data.length===0){
   list.textContent="Aucun produit pour le moment.";
   return;
  }
@@ -445,6 +640,7 @@ async function loadProducts(){
 
   if(product.image_url){
    const img=document.createElement("img");
+   img.className="product-image";
    img.src=product.image_url;
    img.alt=product.name_fr||"Produit";
    row.appendChild(img);
@@ -487,18 +683,17 @@ function editProduct(product){
  editingProductId=product.id;
  currentImageUrl=product.image_url||"";
 
- document.getElementById("formTitle").textContent="Modifier le produit";
- document.getElementById("productFr").value=product.name_fr||"";
- document.getElementById("productAr").value=product.name_ar||"";
- document.getElementById("descFr").value=product.description_fr||"";
- document.getElementById("descAr").value=product.description_ar||"";
- document.getElementById("price").value=product.price;
- document.getElementById("categorySelect").value=product.category_id||"";
- document.getElementById("available").checked=product.available;
+ el("formTitle").textContent="Modifier le produit";
+ el("productFr").value=product.name_fr||"";
+ el("productAr").value=product.name_ar||"";
+ el("descFr").value=product.description_fr||"";
+ el("descAr").value=product.description_ar||"";
+ el("price").value=product.price;
+ el("categorySelect").value=product.category_id||"";
+ el("available").checked=product.available;
+ el("imageFile").value="";
 
- document.getElementById("imageFile").value="";
-
- const preview=document.getElementById("preview");
+ const preview=el("preview");
  if(currentImageUrl){
   preview.src=currentImageUrl;
   preview.style.display="block";
@@ -506,8 +701,8 @@ function editProduct(product){
   preview.style.display="none";
  }
 
- document.getElementById("cancelEdit").classList.remove("hidden");
- document.getElementById("productFormCard").scrollIntoView({behavior:"smooth"});
+ el("cancelEdit").classList.remove("hidden");
+ el("productFormCard").scrollIntoView({behavior:"smooth"});
 }
 
 async function deleteProduct(id){
@@ -529,18 +724,18 @@ function resetForm(){
  currentImageUrl="";
 
  ["productFr","productAr","descFr","descAr","price","imageFile"].forEach(id=>{
-  document.getElementById(id).value="";
+  el(id).value="";
  });
 
- document.getElementById("categorySelect").value="";
- document.getElementById("available").checked=true;
- document.getElementById("preview").style.display="none";
- document.getElementById("formTitle").textContent="Ajouter un produit";
- document.getElementById("cancelEdit").classList.add("hidden");
+ el("categorySelect").value="";
+ el("available").checked=true;
+ el("preview").style.display="none";
+ el("formTitle").textContent="Ajouter un produit";
+ el("cancelEdit").classList.add("hidden");
 }
 
 function showMessage(message){
- document.getElementById("message").textContent=message;
+ el("message").textContent=message;
 }
 
 async function logout(){
@@ -548,7 +743,7 @@ async function logout(){
  location.reload();
 }
 
-db.auth.getSession().then(async ({data})=>{
+db.auth.getSession().then(async({data})=>{
  if(data.session)await startDashboard(data.session.user);
 });
 </script>
