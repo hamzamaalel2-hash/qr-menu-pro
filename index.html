@@ -8,6 +8,136 @@
   <meta name="description" content="Discover our restaurant menu">
   <title>QR Menu Studio</title>
   <link rel="stylesheet" href="style.css">
+
+  <style>
+    #cart-button {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 1000;
+      border: none;
+      border-radius: 50px;
+      padding: 15px 22px;
+      background: var(--green, #173c35);
+      color: white;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 4px 15px #0003;
+    }
+
+    #cart-panel {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 1100;
+      background: #0008;
+      padding: 15px;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #cart-panel.open {
+      display: flex;
+    }
+
+    .cart-box {
+      background: white;
+      color: #222;
+      width: 100%;
+      max-width: 480px;
+      max-height: 90vh;
+      overflow-y: auto;
+      border-radius: 16px;
+      padding: 22px;
+    }
+
+    .cart-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    #close-cart {
+      border: none;
+      background: #eee;
+      border-radius: 50%;
+      width: 36px;
+      height: 36px;
+      font-size: 20px;
+      cursor: pointer;
+    }
+
+    .cart-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid #eee;
+    }
+
+    .cart-line button {
+      border: none;
+      padding: 6px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+
+    .cart-quantity {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    #customer-note {
+      width: 100%;
+      min-height: 75px;
+      margin-top: 12px;
+      padding: 12px;
+      border: 1px solid #ddd;
+      border-radius: 9px;
+      box-sizing: border-box;
+      font: inherit;
+    }
+
+    #send-order {
+      width: 100%;
+      border: none;
+      border-radius: 9px;
+      padding: 14px;
+      margin-top: 14px;
+      background: var(--green, #173c35);
+      color: white;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    #send-order:disabled {
+      opacity: .5;
+      cursor: not-allowed;
+    }
+
+    #cart-total {
+      font-size: 20px;
+      font-weight: bold;
+      text-align: right;
+      margin-top: 15px;
+    }
+
+    #cart-message {
+      margin-top: 10px;
+      text-align: center;
+    }
+
+    @media (max-width: 480px) {
+      .cart-box {
+        padding: 16px;
+      }
+    }
+  </style>
 </head>
 
 <body>
@@ -16,7 +146,6 @@
     <img id="restaurant-logo" src="" alt="Restaurant logo" hidden>
     <div class="logo" id="restaurant-name">QR MENU</div>
     <p id="restaurant-description">CAFE • RESTAURANT</p>
-
     <div class="social-links" id="social-links"></div>
   </header>
 
@@ -35,6 +164,42 @@
 
   </main>
 
+  <!-- Bouton panier -->
+  <button id="cart-button" type="button" hidden>
+    🛒 Panier (<span id="cart-count">0</span>)
+  </button>
+
+  <!-- Fenêtre panier -->
+  <div id="cart-panel">
+    <div class="cart-box">
+
+      <div class="cart-header">
+        <h2>Votre commande</h2>
+        <button id="close-cart" type="button">×</button>
+      </div>
+
+      <div id="cart-items">
+        <p>Votre panier est vide.</p>
+      </div>
+
+      <div id="cart-total">
+        Total : 0.000 TND
+      </div>
+
+      <textarea
+        id="customer-note"
+        placeholder="Remarque pour le restaurant (facultatif)"
+      ></textarea>
+
+      <button id="send-order" type="button" disabled>
+        Envoyer la commande
+      </button>
+
+      <p id="cart-message"></p>
+
+    </div>
+  </div>
+
   <footer>
     <p id="footer-text">© QR Menu Studio</p>
   </footer>
@@ -45,6 +210,3 @@
 </body>
 </html>
 
-
-
-  
