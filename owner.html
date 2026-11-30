@@ -1,0 +1,324 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gestion des catégories</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:Arial,sans-serif;
+  background:#f5f6f0;
+  color:#222;
+  padding:20px;
+}
+.container{max-width:750px;margin:30px auto}
+.card{
+  background:white;
+  padding:25px;
+  border-radius:15px;
+  box-shadow:0 4px 15px #00000010;
+  margin-bottom:20px;
+}
+h1{color:#173c35;margin-bottom:10px}
+h2{color:#173c35;margin-bottom:18px;font-size:21px}
+input{
+  width:100%;
+  padding:13px;
+  border:1px solid #ddd;
+  border-radius:8px;
+  margin:7px 0 15px;
+  font-size:15px;
+}
+button{
+  border:0;
+  padding:12px 18px;
+  border-radius:8px;
+  cursor:pointer;
+  font-weight:bold;
+}
+.primary{background:#173c35;color:white}
+.edit{background:#e8e2d2;color:#173c35}
+.delete{background:#ffe5e5;color:#a00000}
+.category{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  padding:15px 0;
+  border-bottom:1px solid #eee;
+}
+.actions{display:flex;gap:7px;flex-wrap:wrap}
+small{color:#777}
+#message{margin:15px 0;color:#173c35}
+.hidden{display:none}
+@media(max-width:500px){
+  .category{align-items:flex-start;flex-direction:column}
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+  <div class="card" id="loginBox">
+    <h1>Restaurant Manager</h1>
+    <p>Connexion à votre espace</p>
+
+    <input id="email" type="email" placeholder="Votre email">
+    <input id="password" type="password" placeholder="Mot de passe">
+
+    <button class="primary" onclick="login()">Se connecter</button>
+    <p id="loginMessage"></p>
+  </div>
+
+  <div id="dashboard" class="hidden">
+
+    <div class="card">
+      <h1>Mes catégories</h1>
+      <p id="restaurantName"></p>
+      <button class="edit" onclick="logout()">Déconnexion</button>
+    </div>
+
+    <div class="card">
+      <h2>Ajouter une catégorie</h2>
+
+      <label>Nom en français</label>
+      <input id="nameFr" placeholder="Ex: Boissons">
+
+      <label>Nom en arabe</label>
+      <input id="nameAr" placeholder="مثال: المشروبات">
+
+      <button class="primary" onclick="addCategory()">
+        + Ajouter catégorie
+      </button>
+
+      <p id="message"></p>
+    </div>
+
+    <div class="card">
+      <h2>Liste des catégories</h2>
+      <div id="categoriesList">Chargement...</div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const SUPABASE_URL = "https://cfcdglrftthgipomlzol.supabase.co";
+const SUPABASE_KEY = "sb_publishable_yTvwK5CS2zMQkSzkxgWpGw__0v_MXPC";
+
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let restaurantId = null;
+
+async function login(){
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+
+  const {data,error} = await db.auth.signInWithPassword({
+    email,password
+  });
+
+  if(error){
+    document.getElementById("loginMessage").textContent = error.message;
+    return;
+  }
+
+  await startDashboard(data.user);
+}
+
+async function startDashboard(user){
+  document.getElementById("loginBox").classList.add("hidden");
+  document.getElementById("dashboard").classList.remove("hidden");
+
+  const {data:membership,error} = await db
+    .from("restaurant_members")
+    .select("restaurant_id")
+    .eq("user_id",user.id)
+    .eq("role","owner");
+
+  if(error){
+    showMessage(error.message);
+    return;
+  }
+
+  if(!membership || membership.length === 0){
+    showMessage("Votre compte n'est pas encore associé à un restaurant.");
+    return;
+  }
+
+  restaurantId = membership[0].restaurant_id;
+
+  const {data:restaurant, error:restaurantError} = await db
+    .from("restaurants")
+    .select("name")
+    .eq("id",restaurantId)
+    .single();
+
+  if(restaurantError){
+    showMessage(restaurantError.message);
+    return;
+  }
+
+  document.getElementById("restaurantName").textContent =
+    "Restaurant : " + restaurant.name;
+
+  await loadCategories();
+}
+
+async function loadCategories(){
+  const list = document.getElementById("categoriesList");
+  list.textContent = "Chargement...";
+
+  const {data,error} = await db
+    .from("categories")
+    .select("*")
+    .eq("restaurant_id",restaurantId)
+    .order("sort_order");
+
+  if(error){
+    list.textContent = error.message;
+    return;
+  }
+
+  list.innerHTML = "";
+
+  if(!data || data.length === 0){
+    list.textContent = "Aucune catégorie pour le moment.";
+    return;
+  }
+
+  data.forEach(category => {
+    const item = document.createElement("div");
+    item.className = "category";
+
+    const info = document.createElement("div");
+    const title = document.createElement("strong");
+    title.textContent = category.name_fr || "";
+    const arabic = document.createElement("div");
+    arabic.textContent = category.name_ar || "";
+    info.append(title,arabic);
+
+    const actions = document.createElement("div");
+    actions.className = "actions";
+
+    const editBtn = document.createElement("button");
+    editBtn.className = "edit";
+    editBtn.textContent = "Modifier";
+    editBtn.onclick = () => editCategory(category);
+
+    const deleteBtn = document.createElement("button");
+    deleteBtn.className = "delete";
+    deleteBtn.textContent = "Supprimer";
+    deleteBtn.onclick = () => deleteCategory(category.id);
+
+    actions.append(editBtn,deleteBtn);
+    item.append(info,actions);
+    list.appendChild(item);
+  });
+}
+
+async function addCategory(){
+  const nameFr = document.getElementById("nameFr").value.trim();
+  const nameAr = document.getElementById("nameAr").value.trim();
+
+  if(!nameFr && !nameAr){
+    showMessage("Veuillez saisir au moins un nom.");
+    return;
+  }
+
+  const {data:existing,error:readError} = await db
+    .from("categories")
+    .select("sort_order")
+    .eq("restaurant_id",restaurantId);
+
+  if(readError){
+    showMessage(readError.message);
+    return;
+  }
+
+  const nextOrder = existing.length
+    ? Math.max(...existing.map(c => c.sort_order || 0)) + 1
+    : 1;
+
+  const {error} = await db.from("categories").insert({
+    restaurant_id:restaurantId,
+    name_fr:nameFr,
+    name_ar:nameAr,
+    sort_order:nextOrder,
+    active:true
+  });
+
+  if(error){
+    showMessage(error.message);
+    return;
+  }
+
+  document.getElementById("nameFr").value = "";
+  document.getElementById("nameAr").value = "";
+
+  showMessage("Catégorie ajoutée avec succès !");
+  await loadCategories();
+}
+
+async function editCategory(category){
+  const nameFr = prompt("Nom en français :",category.name_fr || "");
+  if(nameFr === null) return;
+
+  const nameAr = prompt("Nom en arabe :",category.name_ar || "");
+  if(nameAr === null) return;
+
+  const {error} = await db
+    .from("categories")
+    .update({name_fr:nameFr.trim(),name_ar:nameAr.trim()})
+    .eq("id",category.id)
+    .eq("restaurant_id",restaurantId);
+
+  if(error){
+    showMessage(error.message);
+    return;
+  }
+
+  showMessage("Catégorie modifiée !");
+  await loadCategories();
+}
+
+async function deleteCategory(id){
+  if(!confirm("Voulez-vous vraiment supprimer cette catégorie ?")) return;
+
+  const {error} = await db
+    .from("categories")
+    .delete()
+    .eq("id",id)
+    .eq("restaurant_id",restaurantId);
+
+  if(error){
+    showMessage(error.message);
+    return;
+  }
+
+  showMessage("Catégorie supprimée !");
+  await loadCategories();
+}
+
+function showMessage(message){
+  document.getElementById("message").textContent = message;
+}
+
+async function logout(){
+  await db.auth.signOut();
+  location.reload();
+}
+
+db.auth.getSession().then(async ({data}) => {
+  if(data.session){
+    await startDashboard(data.session.user);
+  }
+});
+</script>
+</body>
+</html>
