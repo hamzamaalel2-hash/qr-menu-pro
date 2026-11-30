@@ -3,8 +3,8 @@
   --green: #173c35;
   --gold: #d8c59a;
   --background: #f5f6f0;
-  --text: #222222;
-  --white: #ffffff;
+  --text: #222;
+  --white: #fff;
 }
 
 * {
@@ -20,6 +20,7 @@ body {
   line-height: 1.6;
 }
 
+/* HEADER */
 .hero {
   background: var(--green);
   color: var(--white);
@@ -27,12 +28,14 @@ body {
   padding: 45px 20px 35px;
 }
 
+/* LOGO - BIGGER */
 #restaurant-logo {
-  width: 110px;
-  height: 110px;
+  width: 160px;
+  height: 160px;
   object-fit: contain;
   border-radius: 50%;
   margin: 0 auto 15px;
+  display: block;
 }
 
 .logo {
@@ -48,6 +51,7 @@ body {
   font-size: 13px;
 }
 
+/* MAIN CONTAINER */
 .container {
   max-width: 1100px;
   margin: 35px auto;
@@ -66,6 +70,7 @@ body {
   margin: 8px 0 28px;
 }
 
+/* CATEGORIES */
 .categories {
   display: flex;
   justify-content: center;
@@ -82,7 +87,7 @@ body {
   border-radius: 25px;
   cursor: pointer;
   font-size: 14px;
-  transition: 0.2s;
+  transition: .2s;
 }
 
 .categories button:hover,
@@ -91,6 +96,7 @@ body {
   color: var(--white);
 }
 
+/* MENU PRODUCTS */
 .menu-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
@@ -101,8 +107,8 @@ body {
   background: var(--white);
   border-radius: 15px;
   overflow: hidden;
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.07);
-  transition: transform 0.2s;
+  box-shadow: 0 4px 15px rgba(0,0,0,.07);
+  transition: transform .2s;
 }
 
 .menu-item:hover {
@@ -140,6 +146,7 @@ body {
   font-size: 18px;
 }
 
+/* FOOTER */
 footer {
   background: var(--green);
   color: var(--gold);
@@ -149,9 +156,15 @@ footer {
   font-size: 13px;
 }
 
+/* MOBILE */
 @media (max-width: 600px) {
   .hero {
     padding: 35px 15px;
+  }
+
+  #restaurant-logo {
+    width: 160px;
+    height: 160px;
   }
 
   .logo {
@@ -171,4 +184,3 @@ footer {
     grid-template-columns: 1fr;
   }
 }
-
