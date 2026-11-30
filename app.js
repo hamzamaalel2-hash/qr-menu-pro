@@ -14,7 +14,9 @@ const categoriesContainer = document.getElementById("categories");
 let products = [];
 let categories = [];
 
-const restaurantId = new URLSearchParams(window.location.search).get("id");
+const params = new URLSearchParams(window.location.search);
+const restaurantId = params.get("id");
+const tableToken = params.get("table");
 
 async function loadRestaurant() {
   try {
@@ -34,7 +36,8 @@ async function loadRestaurant() {
 
     document.title = restaurant.name + " | QR Menu";
 
-    document.getElementById("restaurant-name").textContent = restaurant.name;
+    document.getElementById("restaurant-name").textContent =
+      restaurant.name;
 
     document.documentElement.style.setProperty(
       "--green",
@@ -62,6 +65,11 @@ async function loadRestaurant() {
       logo.hidden = false;
     }
 
+    // Vérifier si le visiteur vient du QR d'une table
+    if (tableToken) {
+      await loadTable(restaurant.id);
+    }
+
     await loadCategories(restaurant.id);
     await loadProducts(restaurant.id);
 
@@ -69,6 +77,56 @@ async function loadRestaurant() {
     console.error("Restaurant error:", error);
     showMessage("Restaurant not found or unavailable.");
   }
+}
+
+// Afficher le numéro de la table
+async function loadTable(id) {
+  const { data: table, error } = await supabaseClient
+    .from("restaurant_tables")
+    .select("table_number")
+    .eq("restaurant_id", id)
+    .eq("qr_token", tableToken)
+    .eq("active", true)
+    .single();
+
+  if (error || !table) {
+    console.error("Table error:", error);
+    showTableMessage("Table non reconnue.");
+    return;
+  }
+
+  showTableMessage("Vous êtes à la Table " + table.table_number);
+}
+
+function showTableMessage(message) {
+  let banner = document.getElementById("table-info");
+
+  if (!banner) {
+    banner = document.createElement("div");
+    banner.id = "table-info";
+
+    banner.style.cssText = `
+      background: var(--green, #173c35);
+      color: white;
+      padding: 14px;
+      margin: 15px auto;
+      border-radius: 10px;
+      text-align: center;
+      font-size: 18px;
+      font-weight: bold;
+      max-width: 500px;
+    `;
+
+    const name = document.getElementById("restaurant-name");
+
+    if (name) {
+      name.insertAdjacentElement("afterend", banner);
+    } else {
+      menu.parentElement.insertBefore(banner, menu);
+    }
+  }
+
+  banner.textContent = message;
 }
 
 async function loadCategories(id) {
@@ -172,9 +230,12 @@ categoriesContainer.addEventListener("click", event => {
 
 function showMessage(message) {
   menu.innerHTML = "";
+
   const paragraph = document.createElement("p");
   paragraph.textContent = message;
+
   menu.appendChild(paragraph);
 }
 
 loadRestaurant();
+
