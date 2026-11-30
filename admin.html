@@ -1,0 +1,303 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QR Menu Studio | Admin</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f4f5f7;
+      color: #222;
+    }
+    header {
+      background: #173c35;
+      color: white;
+      padding: 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    header h2 { margin: 0; font-size: 21px; }
+    main { max-width: 1050px; margin: 30px auto; padding: 0 16px; }
+    .card {
+      background: white;
+      padding: 22px;
+      border-radius: 14px;
+      margin-bottom: 22px;
+      box-shadow: 0 3px 14px #0000000c;
+    }
+    h3 { margin-top: 0; color: #173c35; }
+    input, select {
+      width: 100%;
+      padding: 12px;
+      margin: 7px 0 14px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      font-size: 15px;
+    }
+    label { font-size: 14px; font-weight: bold; }
+    button {
+      border: 0;
+      border-radius: 8px;
+      padding: 12px 18px;
+      background: #173c35;
+      color: white;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    button.secondary { background: #777; }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+    .restaurant {
+      border: 1px solid #eee;
+      padding: 15px;
+      border-radius: 10px;
+      margin-top: 12px;
+    }
+    .restaurant p { color: #666; font-size: 14px; }
+    .status { font-weight: bold; }
+    .hidden { display: none; }
+    #message { margin-top: 12px; font-size: 14px; }
+    @media(max-width:600px) {
+      .grid { grid-template-columns: 1fr; }
+      header { align-items: flex-start; flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h2>QR MENU STUDIO — ADMIN</h2>
+  <button id="logoutBtn" class="secondary hidden">Déconnexion</button>
+</header>
+
+<main>
+  <section id="loginSection" class="card">
+    <h3>Connexion administrateur</h3>
+    <label>Email</label>
+    <input id="email" type="email" placeholder="Votre email">
+    <label>Mot de passe</label>
+    <input id="password" type="password" placeholder="Mot de passe">
+    <button id="loginBtn">Se connecter</button>
+    <p id="loginMessage"></p>
+  </section>
+
+  <section id="dashboard" class="hidden">
+    <div class="card">
+      <h3>Ajouter un restaurant</h3>
+
+      <label>Nom du restaurant</label>
+      <input id="restaurantName" placeholder="Ex: Urban Menu">
+
+      <label>Adresse du lien (slug)</label>
+      <input id="restaurantSlug" placeholder="Ex: urban-menu">
+
+      <label>Abonnement</label>
+      <select id="restaurantPlan">
+        <option value="basic">Basic</option>
+        <option value="premium">Premium</option>
+      </select>
+
+      <div class="grid">
+        <div>
+          <label>Couleur principale</label>
+          <input id="primaryColor" type="color" value="#173c35">
+        </div>
+        <div>
+          <label>Couleur secondaire</label>
+          <input id="secondaryColor" type="color" value="#d8c59a">
+        </div>
+        <div>
+          <label>Arrière-plan</label>
+          <input id="backgroundColor" type="color" value="#f5f6f0">
+        </div>
+        <div>
+          <label>Couleur du texte</label>
+          <input id="textColor" type="color" value="#222222">
+        </div>
+      </div>
+
+      <button id="addRestaurantBtn">Ajouter le restaurant</button>
+      <p id="formMessage"></p>
+    </div>
+
+    <div class="card">
+      <h3>Mes restaurants</h3>
+      <div id="restaurantList">Chargement...</div>
+    </div>
+  </section>
+</main>
+
+<script>
+const SUPABASE_URL = "https://cfcdglrftthgipomlzol.supabase.co";
+const SUPABASE_KEY = "sb_publishable_yTvwK5CS2zMQkSzkxgWpGw__0v_MXPC";
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const loginSection = document.getElementById("loginSection");
+const dashboard = document.getElementById("dashboard");
+const logoutBtn = document.getElementById("logoutBtn");
+
+function message(id, text, color = "#b00020") {
+  const el = document.getElementById(id);
+  el.textContent = text;
+  el.style.color = color;
+}
+
+async function checkAdmin() {
+  const { data: { session } } = await db.auth.getSession();
+
+  if (!session) {
+    showLogin();
+    return;
+  }
+
+  const { data: profile, error } = await db
+    .from("profiles")
+    .select("role")
+    .eq("id", session.user.id)
+    .single();
+
+  if (error || !profile || profile.role !== "super_admin") {
+    await db.auth.signOut();
+    showLogin();
+    message("loginMessage", "Accès réservé au Super Admin.");
+    return;
+  }
+
+  loginSection.classList.add("hidden");
+  dashboard.classList.remove("hidden");
+  logoutBtn.classList.remove("hidden");
+  loadRestaurants();
+}
+
+function showLogin() {
+  loginSection.classList.remove("hidden");
+  dashboard.classList.add("hidden");
+  logoutBtn.classList.add("hidden");
+}
+
+document.getElementById("loginBtn").addEventListener("click", async () => {
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+
+  message("loginMessage", "Connexion en cours...", "#173c35");
+
+  const { error } = await db.auth.signInWithPassword({ email, password });
+
+  if (error) {
+    message("loginMessage", error.message);
+    return;
+  }
+
+  await checkAdmin();
+});
+
+logoutBtn.addEventListener("click", async () => {
+  await db.auth.signOut();
+  showLogin();
+});
+
+document.getElementById("addRestaurantBtn").addEventListener("click", async () => {
+  const name = document.getElementById("restaurantName").value.trim();
+  const slug = document.getElementById("restaurantSlug").value
+    .trim().toLowerCase()
+    .replace(/[^a-z0-9-]/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "");
+
+  if (!name || !slug) {
+    message("formMessage", "Remplissez le nom et le slug.");
+    return;
+  }
+
+  const button = document.getElementById("addRestaurantBtn");
+  button.disabled = true;
+  message("formMessage", "Enregistrement...", "#173c35");
+
+  const { error } = await db.from("restaurants").insert({
+    name,
+    slug,
+    plan: document.getElementById("restaurantPlan").value,
+    primary_color: document.getElementById("primaryColor").value,
+    secondary_color: document.getElementById("secondaryColor").value,
+    background_color: document.getElementById("backgroundColor").value,
+    text_color: document.getElementById("textColor").value,
+    active: true
+  });
+
+  button.disabled = false;
+
+  if (error) {
+    message("formMessage", error.message);
+    return;
+  }
+
+  message("formMessage", "Restaurant ajouté avec succès !", "green");
+  document.getElementById("restaurantName").value = "";
+  document.getElementById("restaurantSlug").value = "";
+  loadRestaurants();
+});
+
+async function loadRestaurants() {
+  const list = document.getElementById("restaurantList");
+  list.textContent = "Chargement...";
+
+  const { data, error } = await db
+    .from("restaurants")
+    .select("id, name, slug, plan, active")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    list.textContent = "Erreur: " + error.message;
+    return;
+  }
+
+  list.innerHTML = "";
+
+  if (!data || data.length === 0) {
+    list.textContent = "Aucun restaurant pour le moment.";
+    return;
+  }
+
+  data.forEach(restaurant => {
+    const item = document.createElement("div");
+    item.className = "restaurant";
+
+    const title = document.createElement("h3");
+    title.textContent = restaurant.name;
+
+    const slug = document.createElement("p");
+    slug.textContent = "Lien: " + restaurant.slug;
+
+    const plan = document.createElement("p");
+    plan.textContent = "Abonnement: " + restaurant.plan.toUpperCase();
+
+    const status = document.createElement("p");
+    status.className = "status";
+    status.textContent = restaurant.active ? "Actif" : "Désactivé";
+
+    const link = document.createElement("a");
+    link.href = "./?id=" + encodeURIComponent(restaurant.slug);
+    link.target = "_blank";
+    link.textContent = "Voir le menu";
+    link.style.color = "#173c35";
+
+    item.append(title, slug, plan, status, link);
+    list.appendChild(item);
+  });
+}
+
+checkAdmin();
+</script>
+</body>
+</html>
