@@ -28,14 +28,14 @@ body {
   padding: 45px 20px 35px;
 }
 
-/* LOGO - BIGGER */
+/* BIG RESTAURANT LOGO */
 #restaurant-logo {
-  width: 160px;
-  height: 160px;
-  object-fit: contain;
-  border-radius: 50%;
-  margin: 0 auto 15px;
-  display: block;
+  display: block !important;
+  width: 220px !important;
+  height: 220px !important;
+  max-width: none !important;
+  object-fit: contain !important;
+  margin: 0 auto 20px !important;
 }
 
 .logo {
@@ -49,6 +49,20 @@ body {
   margin-top: 8px;
   letter-spacing: 2px;
   font-size: 13px;
+}
+
+/* SOCIAL LINKS */
+#social-links {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 15px;
+}
+
+#social-links a {
+  color: var(--gold);
+  text-decoration: none;
 }
 
 /* MAIN CONTAINER */
@@ -96,7 +110,7 @@ body {
   color: var(--white);
 }
 
-/* MENU PRODUCTS */
+/* MENU GRID */
 .menu-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
@@ -163,8 +177,8 @@ footer {
   }
 
   #restaurant-logo {
-    width: 160px;
-    height: 160px;
+    width: 220px !important;
+    height: 220px !important;
   }
 
   .logo {
