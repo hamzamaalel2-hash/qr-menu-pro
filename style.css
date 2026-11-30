@@ -1,313 +1,174 @@
 
+:root {
+  --green: #173c35;
+  --gold: #d8c59a;
+  --background: #f5f6f0;
+  --text: #222222;
+  --white: #ffffff;
+}
+
 * {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
 }
 
-:root {
-  --green: #173c35;
-  --gold: #d8c59a;
-  --background: #f5f6f0;
-  --white: #ffffff;
-  --text: #222222;
-}
-
 body {
   font-family: Arial, sans-serif;
   background: var(--background);
   color: var(--text);
+  line-height: 1.6;
 }
 
-/* HEADER */
-
 .hero {
-  background: linear-gradient(135deg, #102d28, #245348);
-  color: white;
+  background: var(--green);
+  color: var(--white);
   text-align: center;
-  padding: 55px 20px 40px;
+  padding: 45px 20px 35px;
+}
+
+#restaurant-logo {
+  width: 110px;
+  height: 110px;
+  object-fit: contain;
+  border-radius: 50%;
+  margin: 0 auto 15px;
 }
 
 .logo {
-  font-size: 36px;
-  font-weight: 800;
-  letter-spacing: 4px;
+  font-size: 30px;
+  font-weight: bold;
+  letter-spacing: 2px;
 }
 
-.hero > p {
-  margin-top: 12px;
-  font-size: 13px;
-  letter-spacing: 4px;
+.hero p {
   color: var(--gold);
-}
-
-/* SOCIAL LINKS */
-
-.social-links {
-  margin-top: 25px;
-}
-
-.social-links a {
-  display: inline-block;
-  color: white;
-  text-decoration: none;
-  border: 1px solid var(--gold);
-  padding: 11px 22px;
-  border-radius: 30px;
-  margin: 5px;
-  font-size: 14px;
-  transition: 0.3s;
-}
-
-.social-links a:hover {
-  background: var(--gold);
-  color: var(--green);
-}
-
-/* GOOGLE REVIEWS */
-
-.google-reviews {
-  background: white;
-  color: var(--text);
-  max-width: 350px;
-  margin: 28px auto 0;
-  padding: 23px;
-  border-radius: 18px;
-  box-shadow: 0 8px 25px rgba(0,0,0,0.15);
-}
-
-.google-title {
-  font-size: 19px;
-  font-weight: bold;
-}
-
-.google-stars {
-  color: #fbbc04;
-  font-size: 29px;
-  letter-spacing: 4px;
-  margin: 10px 0;
-}
-
-.google-reviews p {
-  color: #777;
+  margin-top: 8px;
+  letter-spacing: 2px;
   font-size: 13px;
-  letter-spacing: normal;
-  margin-bottom: 17px;
 }
-
-.review-button {
-  display: inline-block;
-  background: #4285f4;
-  color: white;
-  text-decoration: none;
-  padding: 12px 24px;
-  border-radius: 30px;
-  font-size: 14px;
-  font-weight: bold;
-  transition: 0.3s;
-}
-
-.review-button:hover {
-  background: #2868c7;
-  transform: translateY(-2px);
-}
-
-/* MENU CONTAINER */
 
 .container {
-  max-width: 1150px;
-  margin: auto;
-  padding: 50px 22px;
+  max-width: 1100px;
+  margin: 35px auto;
+  padding: 0 20px;
 }
 
-h1 {
+#menu-title {
   text-align: center;
-  font-size: 34px;
+  font-size: 30px;
   color: var(--green);
-  letter-spacing: 1px;
 }
 
 .subtitle {
   text-align: center;
-  color: #888;
-  margin-top: 10px;
-  font-size: 15px;
+  color: #777;
+  margin: 8px 0 28px;
 }
-
-/* CATEGORIES */
 
 .categories {
   display: flex;
   justify-content: center;
   flex-wrap: wrap;
-  gap: 12px;
-  margin: 35px 0;
+  gap: 10px;
+  margin-bottom: 30px;
 }
 
 .categories button {
-  background: white;
+  border: 1px solid var(--green);
+  background: transparent;
   color: var(--green);
-  border: 1px solid #d8c59a;
-  padding: 12px 22px;
-  border-radius: 30px;
+  padding: 10px 20px;
+  border-radius: 25px;
   cursor: pointer;
   font-size: 14px;
-  font-weight: bold;
-  transition: 0.3s;
+  transition: 0.2s;
 }
 
 .categories button:hover,
 .categories button:focus {
   background: var(--green);
-  color: white;
-  border-color: var(--green);
+  color: var(--white);
 }
-
-/* PRODUCT GRID */
 
 .menu-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 25px;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 22px;
 }
 
-/* PRODUCT CARD */
-
 .menu-item {
-  background: white;
-  border-radius: 18px;
+  background: var(--white);
+  border-radius: 15px;
   overflow: hidden;
-  box-shadow: 0 5px 20px rgba(0,0,0,0.07);
-  transition: transform 0.3s, box-shadow 0.3s;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.07);
+  transition: transform 0.2s;
 }
 
 .menu-item:hover {
-  transform: translateY(-6px);
-  box-shadow: 0 12px 28px rgba(0,0,0,0.13);
+  transform: translateY(-4px);
 }
 
 .menu-item img {
   width: 100%;
-  height: 220px;
+  height: 190px;
   object-fit: cover;
   display: block;
-  background: #eeeeee;
 }
 
-/* PRODUCT INFORMATION */
-
 .item-info {
-  padding: 20px;
+  padding: 18px;
 }
 
 .item-info h3 {
-  font-size: 19px;
   color: var(--green);
-  margin-bottom: 10px;
+  font-size: 19px;
+  margin-bottom: 6px;
 }
 
 .item-info p {
-  color: #888;
+  color: #777;
   font-size: 14px;
-  line-height: 1.5;
-  margin-bottom: 15px;
+  min-height: 42px;
 }
 
 .price {
   display: inline-block;
+  margin-top: 12px;
   color: var(--green);
-  font-size: 19px;
-  font-weight: 800;
-  background: #f5f6f0;
-  padding: 8px 13px;
-  border-radius: 9px;
+  font-weight: bold;
+  font-size: 18px;
 }
-
-/* FOOTER */
 
 footer {
   background: var(--green);
-  color: white;
+  color: var(--gold);
   text-align: center;
-  padding: 25px 15px;
-  margin-top: 45px;
-  font-size: 14px;
+  padding: 20px;
+  margin-top: 50px;
+  font-size: 13px;
 }
-
-/* MOBILE DESIGN */
 
 @media (max-width: 600px) {
   .hero {
-    padding: 40px 15px 30px;
+    padding: 35px 15px;
   }
 
   .logo {
-    font-size: 28px;
-    letter-spacing: 3px;
+    font-size: 25px;
   }
 
   .container {
-    padding: 35px 14px;
+    margin: 25px auto;
+    padding: 0 14px;
   }
 
-  h1 {
-    font-size: 28px;
+  #menu-title {
+    font-size: 25px;
   }
 
-  .categories {
-    gap: 8px;
-    margin: 25px 0;
-  }
-
-  .categories button {
-    padding: 10px 15px;
-    font-size: 13px;
-  }
-
-  .menu-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 13px;
-  }
-
-  .menu-item {
-    border-radius: 13px;
-  }
-
-  .menu-item img {
-    height: 145px;
-  }
-
-  .item-info {
-    padding: 12px;
-  }
-
-  .item-info h3 {
-    font-size: 15px;
-  }
-
-  .item-info p {
-    font-size: 12px;
-  }
-
-  .price {
-    font-size: 15px;
-    padding: 7px 9px;
-  }
-
-  .google-reviews {
-    padding: 18px;
-  }
-}
-
-@media (max-width: 350px) {
   .menu-grid {
     grid-template-columns: 1fr;
   }
-
-  .menu-item img {
-    height: 200px;
-  }
 }
-
-
 
