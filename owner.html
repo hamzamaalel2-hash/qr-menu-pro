@@ -3,60 +3,49 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Gestion des catégories</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Restaurant Manager</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-body{
-  font-family:Arial,sans-serif;
-  background:#f5f6f0;
-  color:#222;
-  padding:20px;
+body{font-family:Arial,sans-serif;background:#f5f6f0;color:#222;padding:16px}
+.container{max-width:850px;margin:25px auto}
+.card{background:white;padding:22px;border-radius:14px;margin-bottom:20px;box-shadow:0 4px 15px #0001}
+h1,h2{color:#173c35;margin-bottom:15px}
+h2{font-size:21px}
+input,select,textarea{
+ width:100%;padding:12px;margin:7px 0 14px;
+ border:1px solid #ddd;border-radius:8px;font-size:15px
 }
-.container{max-width:750px;margin:30px auto}
-.card{
-  background:white;
-  padding:25px;
-  border-radius:15px;
-  box-shadow:0 4px 15px #00000010;
-  margin-bottom:20px;
-}
-h1{color:#173c35;margin-bottom:10px}
-h2{color:#173c35;margin-bottom:18px;font-size:21px}
-input{
-  width:100%;
-  padding:13px;
-  border:1px solid #ddd;
-  border-radius:8px;
-  margin:7px 0 15px;
-  font-size:15px;
-}
+textarea{min-height:75px;resize:vertical}
+label{font-size:14px;font-weight:bold}
 button{
-  border:0;
-  padding:12px 18px;
-  border-radius:8px;
-  cursor:pointer;
-  font-weight:bold;
+ border:0;padding:11px 15px;border-radius:8px;
+ cursor:pointer;font-weight:bold;margin:3px
 }
 .primary{background:#173c35;color:white}
 .edit{background:#e8e2d2;color:#173c35}
 .delete{background:#ffe5e5;color:#a00000}
-.category{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:10px;
-  padding:15px 0;
-  border-bottom:1px solid #eee;
+.cancel{background:#eee;color:#333}
+.item{
+ display:flex;align-items:center;gap:13px;
+ padding:13px 0;border-bottom:1px solid #eee
 }
-.actions{display:flex;gap:7px;flex-wrap:wrap}
-small{color:#777}
-#message{margin:15px 0;color:#173c35}
-.hidden{display:none}
-@media(max-width:500px){
-  .category{align-items:flex-start;flex-direction:column}
+.item img{width:75px;height:75px;object-fit:cover;border-radius:9px}
+.item-info{flex:1;min-width:0}
+.item-info strong{display:block;color:#173c35}
+.item-info small{color:#777}
+.actions{display:flex;flex-wrap:wrap;gap:5px}
+#message{margin-top:12px;color:#173c35;white-space:pre-wrap}
+.hidden{display:none!important}
+.checkline{display:flex;align-items:center;gap:8px;margin:10px 0}
+.checkline input{width:auto;margin:0}
+#preview{width:110px;height:110px;object-fit:cover;border-radius:10px;display:none;margin:8px 0}
+@media(max-width:550px){
+ .item{align-items:flex-start;flex-wrap:wrap}
+ .item-info{min-width:55%}
+ .actions{width:100%}
 }
 </style>
 </head>
@@ -64,260 +53,503 @@ small{color:#777}
 <body>
 <div class="container">
 
-  <div class="card" id="loginBox">
-    <h1>Restaurant Manager</h1>
-    <p>Connexion à votre espace</p>
+<div class="card" id="loginBox">
+<h1>Restaurant Manager</h1>
+<p>Connexion à votre espace</p>
+<input id="email" type="email" placeholder="Email">
+<input id="password" type="password" placeholder="Mot de passe">
+<button class="primary" onclick="login()">Se connecter</button>
+<p id="loginMessage"></p>
+</div>
 
-    <input id="email" type="email" placeholder="Votre email">
-    <input id="password" type="password" placeholder="Mot de passe">
+<div id="dashboard" class="hidden">
 
-    <button class="primary" onclick="login()">Se connecter</button>
-    <p id="loginMessage"></p>
-  </div>
+<div class="card">
+<h1>Mon restaurant</h1>
+<p id="restaurantName"></p>
+<button class="edit" onclick="logout()">Déconnexion</button>
+</div>
 
-  <div id="dashboard" class="hidden">
+<div class="card">
+<h2>Ajouter une catégorie</h2>
+<label>Nom en français</label>
+<input id="catFr" placeholder="Ex: Boissons">
+<label>Nom en arabe</label>
+<input id="catAr" placeholder="مثال: المشروبات">
+<button class="primary" onclick="addCategory()">+ Ajouter</button>
+<div id="categoriesList"></div>
+</div>
 
-    <div class="card">
-      <h1>Mes catégories</h1>
-      <p id="restaurantName"></p>
-      <button class="edit" onclick="logout()">Déconnexion</button>
-    </div>
+<div class="card" id="productFormCard">
+<h2 id="formTitle">Ajouter un produit</h2>
 
-    <div class="card">
-      <h2>Ajouter une catégorie</h2>
+<label>Nom en français</label>
+<input id="productFr" placeholder="Ex: Cappuccino">
 
-      <label>Nom en français</label>
-      <input id="nameFr" placeholder="Ex: Boissons">
+<label>Nom en arabe</label>
+<input id="productAr" placeholder="مثال: كابتشينو">
 
-      <label>Nom en arabe</label>
-      <input id="nameAr" placeholder="مثال: المشروبات">
+<label>Description en français</label>
+<textarea id="descFr" placeholder="Description du produit"></textarea>
 
-      <button class="primary" onclick="addCategory()">
-        + Ajouter catégorie
-      </button>
+<label>Description en arabe</label>
+<textarea id="descAr" placeholder="وصف المنتوج"></textarea>
 
-      <p id="message"></p>
-    </div>
+<label>Prix (TND)</label>
+<input id="price" type="number" min="0" step="0.001" placeholder="5.000">
 
-    <div class="card">
-      <h2>Liste des catégories</h2>
-      <div id="categoriesList">Chargement...</div>
-    </div>
+<label>Catégorie</label>
+<select id="categorySelect">
+<option value="">Sans catégorie</option>
+</select>
 
-  </div>
+<label>Photo du produit</label>
+<input id="imageFile" type="file" accept="image/jpeg,image/png,image/webp">
+<img id="preview" alt="Aperçu">
+
+<div class="checkline">
+<input type="checkbox" id="available" checked>
+<label for="available">Produit disponible</label>
+</div>
+
+<button class="primary" onclick="saveProduct()">Enregistrer le produit</button>
+<button class="cancel hidden" id="cancelEdit" onclick="resetForm()">Annuler</button>
+<p id="message"></p>
+</div>
+
+<div class="card">
+<h2>Mes produits</h2>
+<div id="productsList">Chargement...</div>
+</div>
+
+</div>
 </div>
 
 <script>
 const SUPABASE_URL = "https://cfcdglrftthgipomlzol.supabase.co";
 const SUPABASE_KEY = "sb_publishable_yTvwK5CS2zMQkSzkxgWpGw__0v_MXPC";
-
-const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const db = supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
 let restaurantId = null;
+let editingProductId = null;
+let categories = [];
+let currentImageUrl = "";
 
 async function login(){
-  const email = document.getElementById("email").value.trim();
-  const password = document.getElementById("password").value;
+ const email=document.getElementById("email").value.trim();
+ const password=document.getElementById("password").value;
 
-  const {data,error} = await db.auth.signInWithPassword({
-    email,password
-  });
+ const {data,error}=await db.auth.signInWithPassword({email,password});
 
-  if(error){
-    document.getElementById("loginMessage").textContent = error.message;
-    return;
-  }
-
-  await startDashboard(data.user);
+ if(error){
+  document.getElementById("loginMessage").textContent=error.message;
+  return;
+ }
+ await startDashboard(data.user);
 }
 
 async function startDashboard(user){
-  document.getElementById("loginBox").classList.add("hidden");
-  document.getElementById("dashboard").classList.remove("hidden");
+ document.getElementById("loginBox").classList.add("hidden");
+ document.getElementById("dashboard").classList.remove("hidden");
 
-  const {data:membership,error} = await db
-    .from("restaurant_members")
-    .select("restaurant_id")
-    .eq("user_id",user.id)
-    .eq("role","owner");
+ const {data:membership,error}=await db
+ .from("restaurant_members")
+ .select("restaurant_id")
+ .eq("user_id",user.id)
+ .eq("role","owner");
 
-  if(error){
-    showMessage(error.message);
-    return;
-  }
+ if(error){
+  alert(error.message);
+  return;
+ }
 
-  if(!membership || membership.length === 0){
-    showMessage("Votre compte n'est pas encore associé à un restaurant.");
-    return;
-  }
+ if(!membership || membership.length===0){
+  alert("Ce compte n'est pas encore associé à un restaurant.");
+  return;
+ }
 
-  restaurantId = membership[0].restaurant_id;
+ restaurantId=membership[0].restaurant_id;
 
-  const {data:restaurant, error:restaurantError} = await db
-    .from("restaurants")
-    .select("name")
-    .eq("id",restaurantId)
-    .single();
+ const {data:restaurant,error:restaurantError}=await db
+ .from("restaurants")
+ .select("name")
+ .eq("id",restaurantId)
+ .single();
 
-  if(restaurantError){
-    showMessage(restaurantError.message);
-    return;
-  }
+ if(restaurantError){
+  alert(restaurantError.message);
+  return;
+ }
 
-  document.getElementById("restaurantName").textContent =
-    "Restaurant : " + restaurant.name;
+ document.getElementById("restaurantName").textContent=restaurant.name;
 
-  await loadCategories();
+ await loadCategories();
+ await loadProducts();
 }
 
 async function loadCategories(){
-  const list = document.getElementById("categoriesList");
-  list.textContent = "Chargement...";
+ const {data,error}=await db
+ .from("categories")
+ .select("*")
+ .eq("restaurant_id",restaurantId)
+ .order("sort_order");
 
-  const {data,error} = await db
-    .from("categories")
-    .select("*")
-    .eq("restaurant_id",restaurantId)
-    .order("sort_order");
+ if(error){
+  showMessage(error.message);
+  return;
+ }
 
-  if(error){
-    list.textContent = error.message;
-    return;
-  }
+ categories=data||[];
 
-  list.innerHTML = "";
+ const select=document.getElementById("categorySelect");
+ select.innerHTML='<option value="">Sans catégorie</option>';
 
-  if(!data || data.length === 0){
-    list.textContent = "Aucune catégorie pour le moment.";
-    return;
-  }
+ categories.forEach(cat=>{
+  const option=document.createElement("option");
+  option.value=cat.id;
+  option.textContent=(cat.name_fr||"")+" / "+(cat.name_ar||"");
+  select.appendChild(option);
+ });
 
-  data.forEach(category => {
-    const item = document.createElement("div");
-    item.className = "category";
+ const list=document.getElementById("categoriesList");
+ list.innerHTML="";
 
-    const info = document.createElement("div");
-    const title = document.createElement("strong");
-    title.textContent = category.name_fr || "";
-    const arabic = document.createElement("div");
-    arabic.textContent = category.name_ar || "";
-    info.append(title,arabic);
+ categories.forEach(cat=>{
+  const row=document.createElement("div");
+  row.className="item";
 
-    const actions = document.createElement("div");
-    actions.className = "actions";
+  const info=document.createElement("div");
+  info.className="item-info";
 
-    const editBtn = document.createElement("button");
-    editBtn.className = "edit";
-    editBtn.textContent = "Modifier";
-    editBtn.onclick = () => editCategory(category);
+  const name=document.createElement("strong");
+  name.textContent=cat.name_fr||"";
 
-    const deleteBtn = document.createElement("button");
-    deleteBtn.className = "delete";
-    deleteBtn.textContent = "Supprimer";
-    deleteBtn.onclick = () => deleteCategory(category.id);
+  const arabic=document.createElement("small");
+  arabic.textContent=cat.name_ar||"";
 
-    actions.append(editBtn,deleteBtn);
-    item.append(info,actions);
-    list.appendChild(item);
-  });
+  info.append(name,arabic);
+
+  const actions=document.createElement("div");
+  actions.className="actions";
+
+  const edit=document.createElement("button");
+  edit.className="edit";
+  edit.textContent="Modifier";
+  edit.onclick=()=>editCategory(cat);
+
+  const del=document.createElement("button");
+  del.className="delete";
+  del.textContent="Supprimer";
+  del.onclick=()=>deleteCategory(cat.id);
+
+  actions.append(edit,del);
+  row.append(info,actions);
+  list.appendChild(row);
+ });
 }
 
 async function addCategory(){
-  const nameFr = document.getElementById("nameFr").value.trim();
-  const nameAr = document.getElementById("nameAr").value.trim();
+ const name_fr=document.getElementById("catFr").value.trim();
+ const name_ar=document.getElementById("catAr").value.trim();
 
-  if(!nameFr && !nameAr){
-    showMessage("Veuillez saisir au moins un nom.");
-    return;
-  }
+ if(!name_fr && !name_ar){
+  showMessage("Entrez un nom de catégorie.");
+  return;
+ }
 
-  const {data:existing,error:readError} = await db
-    .from("categories")
-    .select("sort_order")
-    .eq("restaurant_id",restaurantId);
+ const nextOrder=categories.length
+  ? Math.max(...categories.map(c=>c.sort_order||0))+1
+  : 1;
 
-  if(readError){
-    showMessage(readError.message);
-    return;
-  }
+ const {error}=await db.from("categories").insert({
+  restaurant_id:restaurantId,
+  name_fr,
+  name_ar,
+  sort_order:nextOrder,
+  active:true
+ });
 
-  const nextOrder = existing.length
-    ? Math.max(...existing.map(c => c.sort_order || 0)) + 1
-    : 1;
+ if(error){showMessage(error.message);return;}
 
-  const {error} = await db.from("categories").insert({
-    restaurant_id:restaurantId,
-    name_fr:nameFr,
-    name_ar:nameAr,
-    sort_order:nextOrder,
-    active:true
-  });
-
-  if(error){
-    showMessage(error.message);
-    return;
-  }
-
-  document.getElementById("nameFr").value = "";
-  document.getElementById("nameAr").value = "";
-
-  showMessage("Catégorie ajoutée avec succès !");
-  await loadCategories();
+ document.getElementById("catFr").value="";
+ document.getElementById("catAr").value="";
+ showMessage("Catégorie ajoutée !");
+ await loadCategories();
 }
 
-async function editCategory(category){
-  const nameFr = prompt("Nom en français :",category.name_fr || "");
-  if(nameFr === null) return;
+async function editCategory(cat){
+ const nameFr=prompt("Nom français :",cat.name_fr||"");
+ if(nameFr===null)return;
 
-  const nameAr = prompt("Nom en arabe :",category.name_ar || "");
-  if(nameAr === null) return;
+ const nameAr=prompt("Nom arabe :",cat.name_ar||"");
+ if(nameAr===null)return;
 
-  const {error} = await db
-    .from("categories")
-    .update({name_fr:nameFr.trim(),name_ar:nameAr.trim()})
-    .eq("id",category.id)
-    .eq("restaurant_id",restaurantId);
+ const {error}=await db.from("categories")
+  .update({name_fr:nameFr.trim(),name_ar:nameAr.trim()})
+  .eq("id",cat.id)
+  .eq("restaurant_id",restaurantId);
 
-  if(error){
-    showMessage(error.message);
-    return;
-  }
+ if(error){showMessage(error.message);return;}
 
-  showMessage("Catégorie modifiée !");
-  await loadCategories();
+ showMessage("Catégorie modifiée !");
+ await loadCategories();
 }
 
 async function deleteCategory(id){
-  if(!confirm("Voulez-vous vraiment supprimer cette catégorie ?")) return;
+ const used=await db.from("products")
+  .select("id")
+  .eq("restaurant_id",restaurantId)
+  .eq("category_id",id)
+  .limit(1);
 
-  const {error} = await db
-    .from("categories")
-    .delete()
-    .eq("id",id)
-    .eq("restaurant_id",restaurantId);
+ if(used.error){showMessage(used.error.message);return;}
 
-  if(error){
-    showMessage(error.message);
-    return;
+ if(used.data.length){
+  showMessage("Cette catégorie contient des produits. Changez leur catégorie avant de la supprimer.");
+  return;
+ }
+
+ if(!confirm("Supprimer cette catégorie ?"))return;
+
+ const {error}=await db.from("categories")
+  .delete()
+  .eq("id",id)
+  .eq("restaurant_id",restaurantId);
+
+ if(error){showMessage(error.message);return;}
+
+ showMessage("Catégorie supprimée !");
+ await loadCategories();
+}
+
+document.getElementById("imageFile").addEventListener("change",function(){
+ const file=this.files[0];
+ const preview=document.getElementById("preview");
+
+ if(!file){preview.style.display="none";return;}
+
+ if(!["image/jpeg","image/png","image/webp"].includes(file.type)){
+  showMessage("Format accepté : JPG, PNG ou WEBP.");
+  this.value="";
+  return;
+ }
+
+ if(file.size>5*1024*1024){
+  showMessage("Image trop grande. Maximum 5 MB.");
+  this.value="";
+  return;
+ }
+
+ preview.src=URL.createObjectURL(file);
+ preview.style.display="block";
+});
+
+async function uploadImage(file){
+ const extension=file.name.split(".").pop().toLowerCase();
+ const path=restaurantId+"/"+crypto.randomUUID()+"."+extension;
+
+ const {error}=await db.storage
+  .from("product-images")
+  .upload(path,file,{contentType:file.type,upsert:false});
+
+ if(error)throw error;
+
+ const {data}=db.storage.from("product-images").getPublicUrl(path);
+ return data.publicUrl;
+}
+
+async function saveProduct(){
+ const name_fr=document.getElementById("productFr").value.trim();
+ const name_ar=document.getElementById("productAr").value.trim();
+ const description_fr=document.getElementById("descFr").value.trim();
+ const description_ar=document.getElementById("descAr").value.trim();
+ const price=Number(document.getElementById("price").value);
+ const category_id=document.getElementById("categorySelect").value||null;
+ const available=document.getElementById("available").checked;
+ const file=document.getElementById("imageFile").files[0];
+
+ if(!name_fr && !name_ar){showMessage("Entrez le nom du produit.");return;}
+ if(document.getElementById("price").value==="" || !Number.isFinite(price) || price<0){
+  showMessage("Entrez un prix valide.");return;
+ }
+
+ const button=document.querySelector("#productFormCard .primary");
+ button.disabled=true;
+ button.textContent="Enregistrement...";
+
+ try{
+  let image_url=currentImageUrl;
+
+  if(file){
+   image_url=await uploadImage(file);
   }
 
-  showMessage("Catégorie supprimée !");
-  await loadCategories();
+  const product={
+   restaurant_id:restaurantId,
+   category_id,
+   name_fr,
+   name_ar,
+   description_fr,
+   description_ar,
+   price,
+   image_url,
+   available
+  };
+
+  let result;
+
+  if(editingProductId){
+   result=await db.from("products")
+    .update(product)
+    .eq("id",editingProductId)
+    .eq("restaurant_id",restaurantId);
+  }else{
+   result=await db.from("products").insert(product);
+  }
+
+  if(result.error)throw result.error;
+
+  showMessage(editingProductId?"Produit modifié !":"Produit ajouté !");
+  resetForm();
+  await loadProducts();
+
+ }catch(error){
+  showMessage(error.message);
+ }finally{
+  button.disabled=false;
+  button.textContent="Enregistrer le produit";
+ }
+}
+
+async function loadProducts(){
+ const list=document.getElementById("productsList");
+ list.textContent="Chargement...";
+
+ const {data,error}=await db.from("products")
+  .select("*")
+  .eq("restaurant_id",restaurantId)
+  .order("created_at",{ascending:false});
+
+ if(error){list.textContent=error.message;return;}
+
+ list.innerHTML="";
+
+ if(!data || data.length===0){
+  list.textContent="Aucun produit pour le moment.";
+  return;
+ }
+
+ data.forEach(product=>{
+  const row=document.createElement("div");
+  row.className="item";
+
+  if(product.image_url){
+   const img=document.createElement("img");
+   img.src=product.image_url;
+   img.alt=product.name_fr||"Produit";
+   row.appendChild(img);
+  }
+
+  const info=document.createElement("div");
+  info.className="item-info";
+
+  const name=document.createElement("strong");
+  name.textContent=product.name_fr||product.name_ar||"Produit";
+
+  const price=document.createElement("small");
+  price.textContent=Number(product.price).toFixed(3)+" TND";
+
+  const status=document.createElement("small");
+  status.textContent=product.available?" • Disponible":" • Indisponible";
+
+  info.append(name,price,status);
+
+  const actions=document.createElement("div");
+  actions.className="actions";
+
+  const edit=document.createElement("button");
+  edit.className="edit";
+  edit.textContent="Modifier";
+  edit.onclick=()=>editProduct(product);
+
+  const del=document.createElement("button");
+  del.className="delete";
+  del.textContent="Supprimer";
+  del.onclick=()=>deleteProduct(product.id);
+
+  actions.append(edit,del);
+  row.append(info,actions);
+  list.appendChild(row);
+ });
+}
+
+function editProduct(product){
+ editingProductId=product.id;
+ currentImageUrl=product.image_url||"";
+
+ document.getElementById("formTitle").textContent="Modifier le produit";
+ document.getElementById("productFr").value=product.name_fr||"";
+ document.getElementById("productAr").value=product.name_ar||"";
+ document.getElementById("descFr").value=product.description_fr||"";
+ document.getElementById("descAr").value=product.description_ar||"";
+ document.getElementById("price").value=product.price;
+ document.getElementById("categorySelect").value=product.category_id||"";
+ document.getElementById("available").checked=product.available;
+
+ document.getElementById("imageFile").value="";
+
+ const preview=document.getElementById("preview");
+ if(currentImageUrl){
+  preview.src=currentImageUrl;
+  preview.style.display="block";
+ }else{
+  preview.style.display="none";
+ }
+
+ document.getElementById("cancelEdit").classList.remove("hidden");
+ document.getElementById("productFormCard").scrollIntoView({behavior:"smooth"});
+}
+
+async function deleteProduct(id){
+ if(!confirm("Supprimer ce produit ?"))return;
+
+ const {error}=await db.from("products")
+  .delete()
+  .eq("id",id)
+  .eq("restaurant_id",restaurantId);
+
+ if(error){showMessage(error.message);return;}
+
+ showMessage("Produit supprimé !");
+ await loadProducts();
+}
+
+function resetForm(){
+ editingProductId=null;
+ currentImageUrl="";
+
+ ["productFr","productAr","descFr","descAr","price","imageFile"].forEach(id=>{
+  document.getElementById(id).value="";
+ });
+
+ document.getElementById("categorySelect").value="";
+ document.getElementById("available").checked=true;
+ document.getElementById("preview").style.display="none";
+ document.getElementById("formTitle").textContent="Ajouter un produit";
+ document.getElementById("cancelEdit").classList.add("hidden");
 }
 
 function showMessage(message){
-  document.getElementById("message").textContent = message;
+ document.getElementById("message").textContent=message;
 }
 
 async function logout(){
-  await db.auth.signOut();
-  location.reload();
+ await db.auth.signOut();
+ location.reload();
 }
 
-db.auth.getSession().then(async ({data}) => {
-  if(data.session){
-    await startDashboard(data.session.user);
-  }
+db.auth.getSession().then(async ({data})=>{
+ if(data.session)await startDashboard(data.session.user);
 });
 </script>
 </body>
