@@ -67,8 +67,6 @@ function createOrderStatusBox() {
   message.style.cssText =
     "margin:0;font-weight:bold;font-size:17px";
 
-  orderStatusBox.append(title, message);
-
   message.textContent =
     "Activez les notifications pour recevoir les mises à jour de votre commande.";
 
@@ -85,14 +83,27 @@ function createOrderStatusBox() {
     enableCustomerNotifications
   );
 
-  orderStatusBox.appendChild(notificationButton);
+  orderStatusBox.append(title, message, notificationButton);
 
-  const main = document.querySelector("main.container");
+  // وضع متابعة الطلب فوق القائمة، تحت معلومات الطاولة مباشرة
+  const tableInfo = document.getElementById("table-info");
+  const restaurantName = document.getElementById("restaurant-name");
 
-  if (main) {
-    main.insertAdjacentElement("afterend", orderStatusBox);
+  if (tableInfo) {
+    tableInfo.insertAdjacentElement("afterend", orderStatusBox);
+  } else if (restaurantName) {
+    restaurantName.insertAdjacentElement("afterend", orderStatusBox);
   } else {
-    document.body.appendChild(orderStatusBox);
+    const main = document.querySelector("main.container");
+
+    if (main) {
+      main.insertAdjacentElement("afterbegin", orderStatusBox);
+    } else {
+      document.body.insertBefore(
+        orderStatusBox,
+        document.body.firstChild
+      );
+    }
   }
 
   return orderStatusBox;
