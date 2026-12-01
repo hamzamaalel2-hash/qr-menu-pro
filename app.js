@@ -1,4 +1,3 @@
-
 const SUPABASE_URL = "https://cfcdglrftthgipomlzol.supabase.co";
 
 const SUPABASE_KEY = "sb_publishable_yTvwK5CS2zMQkSzkxgWpGw__0v_MXPC";
@@ -30,6 +29,10 @@ let currentRestaurant = null;
 let currentTable = null;
 let orderingEnabled = false;
 let sendingOrder = false;
+let activeOrderId = null;
+let orderStatusTimer = null;
+let orderStatusBox = null;
+let lastCustomerOrderStatus = null;
 
 // معلومات الرابط
 const params = new URLSearchParams(window.location.search);
@@ -39,6 +42,163 @@ const tableToken = params.get("table");
 // تنسيق الأسعار
 function formatPrice(value) {
   return Number(value).toFixed(3) + " TND";
+}
+
+
+// =====================================
+// متابعة حالة الطلبية عند الحريف
+// =====================================
+
+function createOrderStatusBox() {
+  if (orderStatusBox) return orderStatusBox;
+  orderStatusBox = document.createElement("section");
+  orderStatusBox.id = "customer-order-status";
+  orderStatusBox.style.cssText = "display:none;max-width:700px;margin:18px auto;padding:16px;border:2px solid var(--green,#173c35);border-radius:12px;background:white;color:#222;text-align:center;box-shadow:0 3px 12px #0001;";
+  const title = document.createElement("h2");
+  title.textContent = "Suivi de votre commande";
+  title.style.margin = "0 0 10px";
+  const message = document.createElement("p");
+  message.id = "customer-order-status-message";
+  message.style.cssText = "margin:0;font-weight:bold;font-size:17px";
+  orderStatusBox.append(title, message);
+
+  const notificationButton = document.createElement("button");
+  notificationButton.type = "button";
+  notificationButton.id = "enable-customer-notifications";
+  notificationButton.textContent = "🔔 Activer les notifications";
+  notificationButton.style.cssText = "margin-top:12px;padding:10px 14px;border:0;border-radius:8px;background:var(--green,#173c35);color:white;font-weight:bold;cursor:pointer;";
+  notificationButton.addEventListener("click", enableCustomerNotifications);
+  orderStatusBox.appendChild(notificationButton);
+
+  const main = document.querySelector("main.container");
+  if (main) main.insertAdjacentElement("afterend", orderStatusBox);
+  else document.body.appendChild(orderStatusBox);
+  return orderStatusBox;
+}
+
+async function enableCustomerNotifications() {
+  if (!("Notification" in window)) {
+    alert("Les notifications ne sont pas supportées par ce navigateur.");
+    return;
+  }
+  try {
+    const permission = await Notification.requestPermission();
+    const button = document.getElementById("enable-customer-notifications");
+    if (permission === "granted") {
+      if (button) button.textContent = "🔔 Notifications activées";
+      if (lastCustomerOrderStatus === "accepted" || lastCustomerOrderStatus === "cancelled") {
+        showCustomerNotification(lastCustomerOrderStatus);
+      }
+    } else {
+      if (button) button.textContent = "Notifications non autorisées";
+    }
+  } catch (error) {
+    console.error("Notification permission error:", error);
+  }
+}
+
+function showCustomerNotification(status) {
+  if (!("Notification" in window) || Notification.permission !== "granted") return;
+  const messages = {
+    accepted: { title: "Commande acceptée", body: "Le restaurant a accepté votre commande." },
+    cancelled: { title: "Commande annulée", body: "Le restaurant a annulé votre commande." }
+  };
+  const item = messages[status];
+  if (!item) return;
+  try {
+    const notification = new Notification(item.title, {
+      body: item.body,
+      tag: "qr-menu-order-" + activeOrderId,
+      renotify: true
+    });
+    notification.onclick = () => {
+      window.focus();
+      notification.close();
+    };
+  } catch (error) {
+    console.warn("Could not display notification:", error);
+  }
+}
+
+function displayOrderStatus(status) {
+  const box = createOrderStatusBox();
+  const message = document.getElementById("customer-order-status-message");
+  const states = {
+    pending: {text:"⏳ En attente — votre commande a été envoyée au restaurant.", color:"#9a6b00"},
+    accepted: {text:"✅ Acceptée — le restaurant a accepté votre commande.", color:"#238b50"},
+    cancelled: {text:"❌ Annulée — le restaurant a annulé votre commande.", color:"#b83232"},
+    preparing: {text:"👨‍🍳 En préparation.", color:"#9a6b00"},
+    ready: {text:"🍽️ Votre commande est prête.", color:"#238b50"},
+    completed: {text:"✅ Commande terminée. Merci pour votre visite !", color:"#238b50"}
+  };
+  const state = states[status] || {text:"État de la commande : " + status, color:"#333"};
+  message.textContent = state.text;
+  message.style.color = state.color;
+  box.style.display = "block";
+
+  if (lastCustomerOrderStatus && lastCustomerOrderStatus !== status &&
+      (status === "accepted" || status === "cancelled")) {
+    showCustomerNotification(status);
+  }
+  lastCustomerOrderStatus = status;
+}
+
+function getTrackingStorageKey() {
+  if (!restaurantId || !tableToken) return null;
+  return "qr_menu_last_order_" + restaurantId + "_" + tableToken;
+}
+
+function extractOrderId(data) {
+  if (typeof data === "string") return data;
+  if (Array.isArray(data)) return data.length === 1 ? extractOrderId(data[0]) : null;
+  if (data && typeof data === "object") return data.order_id || data.id || data.create_restaurant_order || null;
+  return null;
+}
+
+function startOrderTracking(orderId) {
+  if (!orderId || !tableToken) return;
+  activeOrderId = orderId;
+  lastCustomerOrderStatus = null;
+  const key = getTrackingStorageKey();
+  if (key) {
+    try { sessionStorage.setItem(key, orderId); }
+    catch (error) { console.warn("Session storage unavailable:", error); }
+  }
+  if (orderStatusTimer) clearInterval(orderStatusTimer);
+  createOrderStatusBox();
+  displayOrderStatus("pending");
+  checkCustomerOrderStatus();
+  orderStatusTimer = setInterval(checkCustomerOrderStatus, 4000);
+}
+
+async function checkCustomerOrderStatus() {
+  if (!activeOrderId || !tableToken) return;
+  try {
+    const {data, error} = await supabaseClient.rpc("get_restaurant_order_status", {
+      p_order_id: activeOrderId,
+      p_table_token: tableToken
+    });
+    if (error) throw error;
+    if (!data) return;
+    displayOrderStatus(data);
+    if (["accepted", "cancelled", "completed"].includes(data)) {
+      if (orderStatusTimer) clearInterval(orderStatusTimer);
+      orderStatusTimer = null;
+    }
+  } catch (error) {
+    console.error("Order status check error:", error);
+  }
+}
+
+function restoreOrderTracking() {
+  const key = getTrackingStorageKey();
+  if (!key) return;
+  try {
+    const savedOrderId = sessionStorage.getItem(key);
+    if (savedOrderId) startOrderTracking(savedOrderId);
+  } catch (error) {
+    console.warn("Could not restore order tracking:", error);
+  }
 }
 
 // =====================================
@@ -56,10 +216,7 @@ async function loadRestaurant() {
       .from("restaurants")
       .select("*")
       .eq("slug", restaurantId)
-      .eq("active", true)
-      .single();
-
-    if (error) throw error;
+      .eq("active", true)    if (error) throw error;
 
     currentRestaurant = restaurant;
 
@@ -113,6 +270,7 @@ async function loadRestaurant() {
 
     if (orderingEnabled) {
       renderCart();
+      restoreOrderTracking();
     }
 
   } catch (error) {
@@ -215,9 +373,7 @@ function displayCategories() {
 
 // =====================================
 // تحميل المنتجات
-// =====================================
-
-async function loadProducts(id) {
+// =====================================async function loadProducts(id) {
   const { data, error } = await supabaseClient
     .from("products")
     .select("*")
@@ -273,7 +429,6 @@ function displayProducts(items) {
 
     info.append(title, description, price);
 
-    // زر السلة يظهر فقط للمطاعم Premium
     if (orderingEnabled) {
       const addButton = document.createElement("button");
 
@@ -363,9 +518,7 @@ function addToCart(productId) {
   }
 
   renderCart();
-}
-
-// =====================================
+}// =====================================
 // تغيير الكمية
 // =====================================
 
@@ -526,9 +679,7 @@ if (sendOrderButton) {
 
     if (cartMessage) {
       cartMessage.textContent = "";
-    }
-
-    try {
+    }    try {
       const items = cart.map(item => ({
         product_id: item.product_id,
         quantity: item.quantity
@@ -549,6 +700,8 @@ if (sendOrderButton) {
 
       if (error) throw error;
 
+      const newOrderId = extractOrderId(data);
+
       cart = [];
       renderCart();
 
@@ -556,11 +709,21 @@ if (sendOrderButton) {
         customerNote.value = "";
       }
 
-      if (cartMessage) {
-        cartMessage.textContent =
-          "Commande envoyée avec succès !";
+      if (newOrderId) {
+        startOrderTracking(newOrderId);
 
-        cartMessage.style.color = "green";
+        if (cartMessage) {
+          cartMessage.textContent =
+            "Commande envoyée avec succès ! Suivez son état ci-dessus.";
+          cartMessage.style.color = "green";
+        }
+      } else {
+        if (cartMessage) {
+          cartMessage.textContent =
+            "Commande envoyée, mais le suivi n'a pas reçu l'identifiant de la commande.";
+          cartMessage.style.color = "#b83232";
+        }
+        console.error("create_restaurant_order returned no usable order ID:", data);
       }
 
     } catch (error) {
@@ -596,6 +759,4 @@ function showMessage(message) {
 // =====================================
 // تشغيل الموقع
 // =====================================
-
-loadRestaurant();
-
+      .single();
