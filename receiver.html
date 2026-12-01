@@ -1,4 +1,4 @@
-
+ 
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -9,169 +9,60 @@
 
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;
- padding:12px;
- background:#101010;
- color:white;
- font-family:Arial,sans-serif;
-}
-.container{
- max-width:440px;
- margin:auto;
-}
-.panel{
- background:#191919;
- border:1px solid #bd922c;
- border-radius:16px;
- padding:16px;
- box-shadow:0 5px 25px #0008;
-}
-.header{
- display:flex;
- justify-content:space-between;
- align-items:center;
- border-bottom:1px solid #51401b;
- padding-bottom:12px;
- margin-bottom:12px;
-}
-.brand{
- color:#e9bd4c;
- font-weight:bold;
- font-size:17px;
-}
-.status{
- color:#80df9c;
- font-size:12px;
-}
-h2{
- font-size:19px;
- margin:10px 0;
- color:#f1c75b;
-}
-input{
- width:100%;
- padding:12px;
- margin:7px 0;
- border-radius:8px;
- border:1px solid #555;
- background:#292929;
- color:white;
-}
-button{
- border:0;
- border-radius:8px;
- padding:11px 13px;
- cursor:pointer;
- font-weight:bold;
-}
+body{margin:0;padding:12px;background:#101010;color:white;font-family:Arial,sans-serif}
+.container{max-width:440px;margin:auto}
+.panel{background:#191919;border:1px solid #bd922c;border-radius:16px;padding:16px;box-shadow:0 5px 25px #0008}
+.header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #51401b;padding-bottom:12px;margin-bottom:12px}
+.brand{color:#e9bd4c;font-weight:bold;font-size:17px}
+.status{color:#80df9c;font-size:12px}
+h2{font-size:19px;margin:10px 0;color:#f1c75b}
+input{width:100%;padding:12px;margin:7px 0;border-radius:8px;border:1px solid #555;background:#292929;color:white}
+button{border:0;border-radius:8px;padding:11px 13px;cursor:pointer;font-weight:bold}
 .gold{background:#e5b83f;color:#171717}
 .dark{background:#333;color:white}
-.green{background:#168c51;color:white}
-.blue{background:#1769c2;color:white}
-button:disabled{opacity:.5}
 .hidden{display:none!important}
 #loginBox{padding:10px 0}
-#loginMessage,#message{
- color:#f1c75b;
- font-size:13px;
- margin-top:8px;
-}
-.order{
- background:#242424;
- border:1px solid #49402a;
- border-radius:12px;
- padding:13px;
- margin:12px 0;
-}
-.order.new{
- border:2px solid #e8bb43;
- box-shadow:0 0 15px #e8bb4325;
-}
-.order-head{
- display:flex;
- justify-content:space-between;
- gap:8px;
- margin-bottom:10px;
-}
-.table{
- color:#f2c64d;
- font-size:19px;
- font-weight:bold;
-}
-.badge{
- background:#513f15;
- color:#ffda72;
- border-radius:20px;
- padding:5px 9px;
- font-size:11px;
-}
-.product{
- display:flex;
- justify-content:space-between;
- gap:8px;
- padding:6px 0;
- border-bottom:1px solid #383838;
- font-size:14px;
-}
-.total{
- color:#f2c64d;
- font-size:18px;
- font-weight:bold;
- text-align:right;
- margin-top:12px;
-}
-.note{
- color:#ccc;
- font-size:13px;
- margin-top:10px;
-}
-.actions{
- display:flex;
- gap:7px;
- margin-top:12px;
-}
-.actions button{flex:1}
-.small{
- color:#999;
- font-size:11px;
-}
+#loginMessage,#message{color:#f1c75b;font-size:13px;margin-top:8px}
+.order{background:#242424;border:1px solid #49402a;border-radius:12px;padding:13px;margin:12px 0}
+.order.new{border:2px solid #e8bb43;box-shadow:0 0 15px #e8bb4325}
+.order-head{display:flex;justify-content:space-between;gap:8px;margin-bottom:10px}
+.table{color:#f2c64d;font-size:19px;font-weight:bold}
+.badge{background:#513f15;color:#ffda72;border-radius:20px;padding:5px 9px;font-size:11px}
+.product{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid #383838;font-size:14px}
+.total{color:#f2c64d;font-size:18px;font-weight:bold;text-align:right;margin-top:12px}
+.note{color:#ccc;font-size:13px;margin-top:10px}
+.small{color:#999;font-size:11px}
 </style>
 </head>
-
 <body>
 <div class="container">
 <div class="panel">
 
 <div class="header">
- <div class="brand">☕ QR MENU STUDIO</div>
- <div class="status" id="connection">● Connexion...</div>
+<div class="brand">☕ QR MENU STUDIO</div>
+<div class="status" id="connection">● Connexion...</div>
 </div>
 
 <div id="loginBox">
- <h2>Receiver — Connexion</h2>
- <p class="small">Connectez-vous avec le compte propriétaire du restaurant.</p>
- <input id="email" type="email" placeholder="Email">
- <input id="password" type="password" placeholder="Mot de passe">
- <button class="gold" style="width:100%" onclick="login()">Se connecter</button>
- <p id="loginMessage"></p>
+<h2>Receiver — Connexion</h2>
+<p class="small">Connectez-vous avec le compte propriétaire du restaurant.</p>
+<input id="email" type="email" placeholder="Email">
+<input id="password" type="password" placeholder="Mot de passe">
+<button class="gold" style="width:100%" onclick="login()">Se connecter</button>
+<p id="loginMessage"></p>
 </div>
 
 <div id="receiverBox" class="hidden">
+<div style="display:flex;gap:7px;flex-wrap:wrap">
+<button class="gold" onclick="enableSound()">🔔 Activer le son</button>
+<button class="dark" onclick="enableNotifications()">Notifications</button>
+</div>
 
- <div style="display:flex;gap:7px;flex-wrap:wrap">
-  <button class="gold" onclick="enableSound()">🔔 Activer le son</button>
-  <button class="dark" onclick="enableNotifications()">Notifications</button>
- </div>
-
- <p id="restaurantName" style="color:#e9bd4c;margin:12px 0"></p>
- <p id="message"></p>
-
- <h2>Commandes reçues</h2>
- <div id="ordersList">Chargement...</div>
-
- <button class="dark" style="width:100%;margin-top:10px"
- onclick="logout()">Déconnexion</button>
+<p id="restaurantName" style="color:#e9bd4c;margin:12px 0"></p>
+<p id="message"></p>
+<h2>Commandes en attente</h2>
+<div id="ordersList">Chargement...</div>
+<button class="dark" style="width:100%;margin-top:10px" onclick="logout()">Déconnexion</button>
 </div>
 
 </div>
@@ -180,280 +71,227 @@ button:disabled{opacity:.5}
 <script>
 const SUPABASE_URL="https://cfcdglrftthgipomlzol.supabase.co";
 const SUPABASE_KEY="sb_publishable_yTvwK5CS2zMQkSzkxgWpGw__0v_MXPC";
-
 const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
 let restaurantId=null;
-let restaurantName="";
 let knownOrderIds=null;
 let soundEnabled=false;
 let audioContext=null;
 let polling=false;
 let loading=false;
-let displayedOrders=[];
 
 const el=id=>document.getElementById(id);
 
 async function login(){
- const email=el("email").value.trim();
- const password=el("password").value;
-
- const {data,error}=await db.auth.signInWithPassword({
-  email,password
- });
-
- if(error){
-  el("loginMessage").textContent=error.message;
-  return;
- }
-
- await startReceiver(data.user);
+const email=el("email").value.trim();
+const password=el("password").value;
+const {data,error}=await db.auth.signInWithPassword({email,password});
+if(error){el("loginMessage").textContent=error.message;return;}
+await startReceiver(data.user);
 }
 
 async function startReceiver(user){
- el("loginBox").classList.add("hidden");
- el("receiverBox").classList.remove("hidden");
+el("loginBox").classList.add("hidden");
+el("receiverBox").classList.remove("hidden");
 
- const {data:membership,error}=await db
-  .from("restaurant_members")
-  .select("restaurant_id")
-  .eq("user_id",user.id)
-  .eq("role","owner");
+const {data:membership,error}=await db
+.from("restaurant_members")
+.select("restaurant_id")
+.eq("user_id",user.id)
+.eq("role","owner");
 
- if(error){
-  el("message").textContent=error.message;
-  return;
- }
+if(error){el("message").textContent=error.message;return;}
+if(!membership||membership.length===0){
+el("message").textContent="Aucun restaurant associé à ce compte.";
+return;
+}
 
- if(!membership||membership.length===0){
-  el("message").textContent="Aucun restaurant associé à ce compte.";
-  return;
- }
+restaurantId=membership[0].restaurant_id;
 
- restaurantId=membership[0].restaurant_id;
+const {data:restaurant,error:restaurantError}=await db
+.from("restaurants").select("name")
+.eq("id",restaurantId).single();
 
- const {data:restaurant,error:restaurantError}=await db
-  .from("restaurants")
-  .select("name")
-  .eq("id",restaurantId)
-  .single();
+if(restaurantError){el("message").textContent=restaurantError.message;return;}
 
- if(restaurantError){
-  el("message").textContent=restaurantError.message;
-  return;
- }
+el("restaurantName").textContent="Restaurant : "+restaurant.name;
+el("connection").textContent="● Connecté";
 
- restaurantName=restaurant.name;
- el("restaurantName").textContent="Restaurant : "+restaurantName;
- el("connection").textContent="● Connecté";
- el("connection").style.color="#80df9c";
+/* Première lecture: نعرض الحالة الحالية من غير تنبيه */
+await loadOrders(true);
 
- await loadOrders();
-
- if(!polling){
-  polling=true;
-  setInterval(()=>{
-   if(restaurantId)loadOrders();
-  },5000);
- }
+if(!polling){
+polling=true;
+setInterval(()=>{if(restaurantId)loadOrders(false);},5000);
+}
 }
 
 function enableSound(){
- try{
-  const AudioClass=window.AudioContext||window.webkitAudioContext;
-  if(!AudioClass){
-   alert("Son non supporté par ce navigateur.");
-   return;
-  }
-
-  if(!audioContext)audioContext=new AudioClass();
-
-  audioContext.resume().then(()=>{
-   soundEnabled=true;
-   playSound();
-   el("message").textContent="🔔 Son activé !";
-  });
- }catch(error){
-  alert(error.message);
- }
+try{
+const AudioClass=window.AudioContext||window.webkitAudioContext;
+if(!AudioClass){alert("Son non supporté.");return;}
+if(!audioContext)audioContext=new AudioClass();
+audioContext.resume().then(()=>{
+soundEnabled=true;
+playSound();
+el("message").textContent="🔔 Son activé !";
+});
+}catch(error){alert(error.message);}
 }
 
 function playSound(){
- if(!soundEnabled||!audioContext)return;
-
- [880,1100,880].forEach((frequency,index)=>{
-  const oscillator=audioContext.createOscillator();
-  const gain=audioContext.createGain();
-  const start=audioContext.currentTime+index*.25;
-
-  oscillator.frequency.value=frequency;
-  oscillator.type="sine";
-
-  gain.gain.setValueAtTime(.0001,start);
-  gain.gain.exponentialRampToValueAtTime(.25,start+.04);
-  gain.gain.exponentialRampToValueAtTime(.0001,start+.20);
-
-  oscillator.connect(gain);
-  gain.connect(audioContext.destination);
-
-  oscillator.start(start);
-  oscillator.stop(start+.22);
- });
+if(!soundEnabled||!audioContext)return;
+[880,1100,880].forEach((frequency,index)=>{
+const oscillator=audioContext.createOscillator();
+const gain=audioContext.createGain();
+const start=audioContext.currentTime+index*.25;
+oscillator.frequency.value=frequency;
+oscillator.type="sine";
+gain.gain.setValueAtTime(.0001,start);
+gain.gain.exponentialRampToValueAtTime(.25,start+.04);
+gain.gain.exponentialRampToValueAtTime(.0001,start+.20);
+oscillator.connect(gain);
+gain.connect(audioContext.destination);
+oscillator.start(start);
+oscillator.stop(start+.22);
+});
 }
 
 async function enableNotifications(){
- if(!("Notification" in window)){
-  alert("Notifications non supportées.");
-  return;
- }
-
- const permission=await Notification.requestPermission();
-
- if(permission==="granted"){
-  el("message").textContent="Notifications activées !";
- }else{
-  el("message").textContent="Autorisation des notifications refusée.";
- }
+if(!("Notification" in window)){alert("Notifications non supportées.");return;}
+const permission=await Notification.requestPermission();
+el("message").textContent=permission==="granted"?
+"Notifications activées !":"Autorisation refusée.";
 }
 
 function notifyNewOrder(order){
- playSound();
-
- if("Notification" in window &&
-    Notification.permission==="granted"){
-
-  const notification=new Notification("Nouvelle commande !",{
-   body:"Table "+order.table_number+" — "+Number(order.total).toFixed(3)+" TND",
-   icon:""
-  });
-
-  notification.onclick=()=>{
-   window.focus();
-   notification.close();
-  };
- }
+playSound();
+if("Notification" in window&&Notification.permission==="granted"){
+const notification=new Notification("Nouvelle commande !",{
+body:"Table "+order.table_number+" — "+Number(order.total).toFixed(3)+" TND"
+});
+notification.onclick=()=>{window.focus();notification.close();};
+}
 }
 
-async function loadOrders(){
- if(loading||!restaurantId)return;
- loading=true;
+async function loadOrders(firstLoad){
+if(loading||!restaurantId)return;
+loading=true;
 
- try{
-  const {data:orders,error}=await db
-   .from("orders")
-   .select("id,table_number,status,customer_note,total,created_at")
-   .eq("restaurant_id",restaurantId)
-   .eq("status","pending")
-   .order("created_at",{ascending:false})
-   .limit(30);
+try{
+const {data:orders,error}=await db
+.from("orders")
+.select("id,table_number,status,customer_note,total,created_at")
+.eq("restaurant_id",restaurantId)
+.eq("status","pending")
+.order("created_at",{ascending:false})
+.limit(30);
 
-  if(error)throw error;
+if(error)throw error;
 
-  const newOrders=(orders||[]).filter(order=>
-   knownOrderIds!==null &&
-   !knownOrderIds.has(order.id)
-  );
+const currentIds=new Set((orders||[]).map(order=>order.id));
 
-  knownOrderIds=new Set((orders||[]).map(order=>order.id));
+/* عند أول دخول نسجّل الطلبات الموجودة من غير صوت */
+if(knownOrderIds===null){
+knownOrderIds=currentIds;
+}else{
+const newOrders=(orders||[]).filter(order=>!knownOrderIds.has(order.id));
+knownOrderIds=currentIds;
 
-  if(newOrders.length){
-   newOrders.forEach(notifyNewOrder);
-   el("message").textContent="🔔 Nouvelle commande reçue !";
-  }
+if(newOrders.length){
+newOrders.forEach(notifyNewOrder);
+el("message").textContent="🔔 Nouvelle commande reçue !";
+}
+}
 
-  displayedOrders=orders||[];
-  await renderOrders(displayedOrders);
+/* الطلبات المقبولة أو التي تغيرت حالتها تختفي تلقائياً */
+await renderOrders(orders||[]);
 
-  el("connection").textContent="● En ligne";
-  el("connection").style.color="#80df9c";
+el("connection").textContent="● En ligne";
+el("connection").style.color="#80df9c";
 
- }catch(error){
-  el("connection").textContent="● Erreur";
-  el("connection").style.color="#ff7777";
-  el("message").textContent="Erreur : "+error.message;
- }finally{
-  loading=false;
- }
+}catch(error){
+el("connection").textContent="● Erreur";
+el("connection").style.color="#ff7777";
+el("message").textContent="Erreur : "+error.message;
+}finally{
+loading=false;
+}
 }
 
 async function renderOrders(orders){
- const list=el("ordersList");
- list.innerHTML="";
+const list=el("ordersList");
+list.innerHTML="";
 
- if(!orders.length){
-  list.textContent="Aucune nouvelle commande.";
-  return;
- }
+if(!orders.length){
+list.textContent="Aucune nouvelle commande.";
+return;
+}
 
- for(const order of orders){
-  const {data:items,error}=await db
-   .from("order_items")
-   .select("product_name,quantity,line_total")
-   .eq("order_id",order.id);
+for(const order of orders){
+const {data:items,error}=await db
+.from("order_items")
+.select("product_name,quantity,line_total")
+.eq("order_id",order.id);
 
-  if(error)throw error;
+if(error)throw error;
 
-  const card=document.createElement("div");
-  card.className="order new";
+const card=document.createElement("div");
+card.className="order new";
 
-  const head=document.createElement("div");
-  head.className="order-head";
+const head=document.createElement("div");
+head.className="order-head";
 
-  const table=document.createElement("div");
-  table.className="table";
-  table.textContent="Table "+order.table_number;
+const table=document.createElement("div");
+table.className="table";
+table.textContent="Table "+order.table_number;
 
-  const badge=document.createElement("span");
-  badge.className="badge";
-  badge.textContent="NOUVELLE COMMANDE";
+const badge=document.createElement("span");
+badge.className="badge";
+badge.textContent="EN ATTENTE";
 
-  head.append(table,badge);
-  card.appendChild(head);
+head.append(table,badge);
+card.appendChild(head);
 
-  (items||[]).forEach(item=>{
-   const line=document.createElement("div");
-   line.className="product";
+(items||[]).forEach(item=>{
+const line=document.createElement("div");
+line.className="product";
+const name=document.createElement("span");
+name.textContent=item.quantity+" × "+item.product_name;
+const price=document.createElement("span");
+price.textContent=Number(item.line_total).toFixed(3)+" TND";
+line.append(name,price);
+card.appendChild(line);
+});
 
-   const name=document.createElement("span");
-   name.textContent=item.quantity+" × "+item.product_name;
+if(order.customer_note){
+const note=document.createElement("div");
+note.className="note";
+note.textContent="Note : "+order.customer_note;
+card.appendChild(note);
+}
 
-   const price=document.createElement("span");
-   price.textContent=Number(item.line_total).toFixed(3)+" TND";
+const total=document.createElement("div");
+total.className="total";
+total.textContent="Total : "+Number(order.total).toFixed(3)+" TND";
+card.appendChild(total);
 
-   line.append(name,price);
-   card.appendChild(line);
-  });
+const date=document.createElement("p");
+date.className="small";
+date.textContent=new Date(order.created_at).toLocaleString("fr-FR");
+card.appendChild(date);
 
-  if(order.customer_note){
-   const note=document.createElement("div");
-   note.className="note";
-   note.textContent="Note : "+order.customer_note;
-   card.appendChild(note);
-  }
-
-  const total=document.createElement("div");
-  total.className="total";
-  total.textContent="Total : "+Number(order.total).toFixed(3)+" TND";
-  card.appendChild(total);
-
-  const date=document.createElement("p");
-  date.className="small";
-  date.textContent=new Date(order.created_at).toLocaleString("fr-FR");
-  card.appendChild(date);
-
-  list.appendChild(card);
- }
+list.appendChild(card);
+}
 }
 
 async function logout(){
- await db.auth.signOut();
- location.reload();
+await db.auth.signOut();
+location.reload();
 }
 
 db.auth.getSession().then(async({data})=>{
- if(data.session){
-  await startReceiver(data.session.user);
- }
+if(data.session)await startReceiver(data.session.user);
 });
 </script>
 </body>
