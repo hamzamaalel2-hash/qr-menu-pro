@@ -291,6 +291,21 @@ function orderStatusLabel(status){
  return found?found.label:status;
 }
 
+/* إخفاء الطلبات المكتملة والملغاة بعد 30 دقيقة */
+function shouldHideOrder(order){
+ if(order.status!=="completed"&&order.status!=="cancelled"){
+  return false;
+ }
+
+ const changedAt=order.status_changed_at;
+
+ if(!changedAt)return false;
+
+ const elapsed=Date.now()-new Date(changedAt).getTime();
+
+ return elapsed>=30*60*1000;
+}
+
 async function loadOrders(){
  if(ordersLoading)return;
  if(!restaurantId)return;
@@ -306,7 +321,7 @@ async function loadOrders(){
  try{
   const {data:orders,error}=await db
    .from("orders")
-   .select("id,table_number,status,customer_note,total,created_at")
+   .select("id,table_number,status,customer_note,total,created_at,status_changed_at")
    .eq("restaurant_id",restaurantId)
    .order("created_at",{ascending:false})
    .limit(100);
@@ -331,14 +346,17 @@ async function loadOrders(){
    message.textContent="🔔 Nouvelle commande reçue !";
   }
 
+  /* نستثنيو الطلبات اللي فاتت 30 دقيقة */
+  const visibleOrders=(orders||[]).filter(order=>!shouldHideOrder(order));
+
   list.innerHTML="";
 
-  if(!orders||orders.length===0){
+  if(visibleOrders.length===0){
    list.textContent="Aucune commande reçue pour le moment.";
    return;
   }
 
-  for(const order of orders){
+  for(const order of visibleOrders){
    const {data:items,error:itemsError}=await db
     .from("order_items")
     .select("product_name,quantity,line_total")
@@ -418,17 +436,23 @@ async function loadOrders(){
     saveButton.textContent="Enregistrement...";
 
     try{
+     const newStatus=statusSelect.value;
+
      const {error:updateError}=await db
       .from("orders")
-      .update({status:statusSelect.value})
+      .update({status:newStatus})
       .eq("id",order.id)
       .eq("restaurant_id",restaurantId);
 
      if(updateError)throw updateError;
 
-     order.status=statusSelect.value;
-     statusLine.textContent="État : "+orderStatusLabel(order.status);
+     order.status=newStatus;
+
+     statusLine.textContent="État : "+orderStatusLabel(newStatus);
      message.textContent="Statut de la commande mis à jour.";
+
+     /* إعادة تحميل القائمة لحساب وقت الاختفاء */
+     await loadOrders();
 
     }catch(updateError){
      message.textContent="Erreur de mise à jour : "+updateError.message;
@@ -1047,3 +1071,4 @@ db.auth.getSession().then(async({data})=>{
 </script>
 </body>
 </html>
+
