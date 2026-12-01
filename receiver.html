@@ -85,327 +85,367 @@ let audioContext=null;
 let polling=false;
 let loading=false;
 
+// الطلبات المقبولة تبقى ظاهرة 10 دقايق
+const acceptedOrderCards=new Map();
+
 const el=id=>document.getElementById(id);
 
 async function login(){
-const email=el("email").value.trim();
-const password=el("password").value;
+  const email=el("email").value.trim();
+  const password=el("password").value;
 
-const {data,error}=await db.auth.signInWithPassword({email,password});
+  const {data,error}=await db.auth.signInWithPassword({email,password});
 
-if(error){
-el("loginMessage").textContent=error.message;
-return;
-}
+  if(error){
+    el("loginMessage").textContent=error.message;
+    return;
+  }
 
-await startReceiver(data.user);
+  await startReceiver(data.user);
 }
 
 async function startReceiver(user){
-el("loginBox").classList.add("hidden");
-el("receiverBox").classList.remove("hidden");
+  el("loginBox").classList.add("hidden");
+  el("receiverBox").classList.remove("hidden");
 
-const {data:membership,error}=await db
-.from("restaurant_members")
-.select("restaurant_id")
-.eq("user_id",user.id)
-.eq("role","owner");
+  const {data:membership,error}=await db
+    .from("restaurant_members")
+    .select("restaurant_id")
+    .eq("user_id",user.id)
+    .eq("role","owner");
 
-if(error){
-el("message").textContent=error.message;
-return;
-}
+  if(error){
+    el("message").textContent=error.message;
+    return;
+  }
 
-if(!membership||membership.length===0){
-el("message").textContent="Aucun restaurant associé à ce compte.";
-return;
-}
+  if(!membership||membership.length===0){
+    el("message").textContent="Aucun restaurant associé à ce compte.";
+    return;
+  }
 
-restaurantId=membership[0].restaurant_id;
+  restaurantId=membership[0].restaurant_id;
 
-const {data:restaurant,error:restaurantError}=await db
-.from("restaurants")
-.select("name")
-.eq("id",restaurantId)
-.single();
+  const {data:restaurant,error:restaurantError}=await db
+    .from("restaurants")
+    .select("name")
+    .eq("id",restaurantId)
+    .single();
 
-if(restaurantError){
-el("message").textContent=restaurantError.message;
-return;
-}
+  if(restaurantError){
+    el("message").textContent=restaurantError.message;
+    return;
+  }
 
-el("restaurantName").textContent="Restaurant : "+restaurant.name;
-el("connection").textContent="● Connecté";
+  el("restaurantName").textContent="Restaurant : "+restaurant.name;
+  el("connection").textContent="● Connecté";
 
-await loadOrders(true);
+  await loadOrders(true);
 
-if(!polling){
-polling=true;
-setInterval(()=>{
-if(restaurantId)loadOrders(false);
-},5000);
-}
+  if(!polling){
+    polling=true;
+    setInterval(()=>{
+      if(restaurantId)loadOrders(false);
+    },5000);
+  }
 }
 
 function enableSound(){
-try{
-const AudioClass=window.AudioContext||window.webkitAudioContext;
+  try{
+    const AudioClass=window.AudioContext||window.webkitAudioContext;
 
-if(!AudioClass){
-alert("Son non supporté.");
-return;
-}
+    if(!AudioClass){
+      alert("Son non supporté.");
+      return;
+    }
 
-if(!audioContext)audioContext=new AudioClass();
+    if(!audioContext)audioContext=new AudioClass();
 
-audioContext.resume().then(()=>{
-soundEnabled=true;
-playSound();
-el("message").textContent="🔔 Son activé !";
-});
-}catch(error){
-alert(error.message);
-}
+    audioContext.resume().then(()=>{
+      soundEnabled=true;
+      playSound();
+      el("message").textContent="🔔 Son activé !";
+    });
+  }catch(error){
+    alert(error.message);
+  }
 }
 
 function playSound(){
-if(!soundEnabled||!audioContext)return;
+  if(!soundEnabled||!audioContext)return;
 
-[880,1100,880].forEach((frequency,index)=>{
-const oscillator=audioContext.createOscillator();
-const gain=audioContext.createGain();
-const start=audioContext.currentTime+index*.25;
+  [880,1100,880].forEach((frequency,index)=>{
+    const oscillator=audioContext.createOscillator();
+    const gain=audioContext.createGain();
+    const start=audioContext.currentTime+index*.25;
 
-oscillator.frequency.value=frequency;
-oscillator.type="sine";
+    oscillator.frequency.value=frequency;
+    oscillator.type="sine";
 
-gain.gain.setValueAtTime(.0001,start);
-gain.gain.exponentialRampToValueAtTime(.25,start+.04);
-gain.gain.exponentialRampToValueAtTime(.0001,start+.20);
+    gain.gain.setValueAtTime(.0001,start);
+    gain.gain.exponentialRampToValueAtTime(.25,start+.04);
+    gain.gain.exponentialRampToValueAtTime(.0001,start+.20);
 
-oscillator.connect(gain);
-gain.connect(audioContext.destination);
+    oscillator.connect(gain);
+    gain.connect(audioContext.destination);
 
-oscillator.start(start);
-oscillator.stop(start+.22);
-});
+    oscillator.start(start);
+    oscillator.stop(start+.22);
+  });
 }
 
 async function enableNotifications(){
-if(!("Notification" in window)){
-alert("Notifications non supportées.");
-return;
-}
+  if(!("Notification" in window)){
+    alert("Notifications non supportées.");
+    return;
+  }
 
-const permission=await Notification.requestPermission();
+  const permission=await Notification.requestPermission();
 
-el("message").textContent=permission==="granted"
-?"Notifications activées !"
-:"Autorisation refusée.";
+  el("message").textContent=permission==="granted"
+    ?"Notifications activées !"
+    :"Autorisation refusée.";
 }
 
 function notifyNewOrder(order){
-playSound();
+  playSound();
 
-if("Notification" in window&&Notification.permission==="granted"){
-const notification=new Notification("Nouvelle commande !",{
-body:"Table "+order.table_number+" — "+Number(order.total).toFixed(3)+" TND"
-});
+  if("Notification" in window&&Notification.permission==="granted"){
+    const notification=new Notification("Nouvelle commande !",{
+      body:"Table "+order.table_number+" — "+Number(order.total).toFixed(3)+" TND"
+    });
 
-notification.onclick=()=>{
-window.focus();
-notification.close();
-};
-}
+    notification.onclick=()=>{
+      window.focus();
+      notification.close();
+    };
+  }
 }
 
 async function loadOrders(firstLoad){
-if(loading||!restaurantId)return;
+  if(loading||!restaurantId)return;
 
-loading=true;
+  loading=true;
 
-try{
-const {data:orders,error}=await db
-.from("orders")
-.select("id,table_number,status,customer_note,total,created_at")
-.eq("restaurant_id",restaurantId)
-.eq("status","pending")
-.order("created_at",{ascending:false})
-.limit(30);
+  try{
+    const {data:orders,error}=await db
+      .from("orders")
+      .select("id,table_number,status,customer_note,total,created_at")
+      .eq("restaurant_id",restaurantId)
+      .eq("status","pending")
+      .order("created_at",{ascending:false})
+      .limit(30);
 
-if(error)throw error;
+    if(error)throw error;
 
-const currentIds=new Set((orders||[]).map(order=>order.id));
+    const currentIds=new Set((orders||[]).map(order=>order.id));
 
-if(knownOrderIds===null){
-knownOrderIds=currentIds;
-}else{
-const newOrders=(orders||[]).filter(order=>!knownOrderIds.has(order.id));
+    if(knownOrderIds===null){
+      knownOrderIds=currentIds;
+    }else{
+      const newOrders=(orders||[]).filter(order=>!knownOrderIds.has(order.id));
 
-knownOrderIds=currentIds;
+      knownOrderIds=currentIds;
 
-if(newOrders.length){
-newOrders.forEach(notifyNewOrder);
-el("message").textContent="🔔 Nouvelle commande reçue !";
-}
-}
+      if(newOrders.length){
+        newOrders.forEach(notifyNewOrder);
+        el("message").textContent="🔔 Nouvelle commande reçue !";
+      }
+    }
 
-await renderOrders(orders||[]);
+    await renderOrders(orders||[]);
 
-el("connection").textContent="● En ligne";
-el("connection").style.color="#80df9c";
+    el("connection").textContent="● En ligne";
+    el("connection").style.color="#80df9c";
 
-}catch(error){
-el("connection").textContent="● Erreur";
-el("connection").style.color="#ff7777";
-el("message").textContent="Erreur : "+error.message;
-}finally{
-loading=false;
-}
+  }catch(error){
+    el("connection").textContent="● Erreur";
+    el("connection").style.color="#ff7777";
+    el("message").textContent="Erreur : "+error.message;
+  }finally{
+    loading=false;
+  }
 }
 
 /* تغيير حالة الطلبية من Receiver */
 async function updateOrderStatus(orderId,newStatus,button){
-if(!restaurantId)return;
+  if(!restaurantId)return;
 
-const confirmation=newStatus==="accepted"
-?"Accepter cette commande ?"
-:"Annuler cette commande ?";
+  const confirmation=newStatus==="accepted"
+    ?"Accepter cette commande ?"
+    :"Annuler cette commande ?";
 
-if(!confirm(confirmation))return;
+  if(!confirm(confirmation))return;
 
-const buttons=button.closest(".actions").querySelectorAll("button");
-buttons.forEach(b=>b.disabled=true);
+  const card=button.closest(".order");
+  const buttons=button.closest(".actions").querySelectorAll("button");
 
-button.textContent="En cours...";
+  buttons.forEach(b=>b.disabled=true);
+  button.textContent="En cours...";
 
-try{
-const {data:updatedOrder,error}=await db
-.from("orders")
-.update({status:newStatus})
-.eq("id",orderId)
-.eq("restaurant_id",restaurantId)
-.eq("status","pending")
-.select("id,status")
-.single();
+  try{
+    const {data:updatedOrder,error}=await db
+      .from("orders")
+      .update({status:newStatus})
+      .eq("id",orderId)
+      .eq("restaurant_id",restaurantId)
+      .eq("status","pending")
+      .select("id,status")
+      .single();
 
-if(error)throw error;
+    if(error)throw error;
 
-if(!updatedOrder||updatedOrder.status!==newStatus){
-throw new Error("La mise à jour n'a pas été confirmée.");
-}
+    if(!updatedOrder||updatedOrder.status!==newStatus){
+      throw new Error("La mise à jour n'a pas été confirmée.");
+    }
 
-el("message").textContent=newStatus==="accepted"
-?"✅ Commande acceptée."
-:"❌ Commande annulée.";
+    if(newStatus==="accepted"){
+      const badge=card.querySelector(".badge");
 
-/* نعاودو نجيبو الطلبات، والطلبية تتنحى */
-await loadOrders(false);
+      if(badge){
+        badge.textContent="ACCEPTÉE";
+        badge.style.background="#174d30";
+        badge.style.color="#9cffb8";
+      }
 
-}catch(error){
-el("message").textContent="Erreur : "+error.message;
-buttons.forEach(b=>b.disabled=false);
-button.textContent=newStatus==="accepted"?"Acceptée":"Annulée";
-}
+      const actions=card.querySelector(".actions");
+      if(actions)actions.remove();
+
+      const acceptedMessage=document.createElement("p");
+      acceptedMessage.className="small";
+      acceptedMessage.style.color="#80df9c";
+      acceptedMessage.textContent="✓ Commande acceptée — suppression dans 10 minutes.";
+
+      card.appendChild(acceptedMessage);
+
+      acceptedOrderCards.set(orderId,card);
+
+      el("message").textContent="✅ Commande acceptée.";
+
+      setTimeout(()=>{
+        const savedCard=acceptedOrderCards.get(orderId);
+
+        if(savedCard){
+          savedCard.remove();
+          acceptedOrderCards.delete(orderId);
+        }
+      },600000);
+
+    }else{
+      el("message").textContent="❌ Commande annulée.";
+      await loadOrders(false);
+    }
+
+  }catch(error){
+    el("message").textContent="Erreur : "+error.message;
+
+    buttons.forEach(b=>b.disabled=false);
+    button.textContent=newStatus==="accepted"?"Acceptée":"Annulée";
+  }
 }
 
 async function renderOrders(orders){
-const list=el("ordersList");
-list.innerHTML="";
+  const list=el("ordersList");
+  list.innerHTML="";
 
-if(!orders.length){
-list.textContent="Aucune nouvelle commande.";
-return;
-}
+  if(!orders.length&&acceptedOrderCards.size===0){
+    list.textContent="Aucune nouvelle commande.";
+    return;
+  }
 
-for(const order of orders){
-const {data:items,error}=await db
-.from("order_items")
-.select("product_name,quantity,line_total")
-.eq("order_id",order.id);
+  for(const order of orders){
+    const {data:items,error}=await db
+      .from("order_items")
+      .select("product_name,quantity,line_total")
+      .eq("order_id",order.id);
 
-if(error)throw error;
+    if(error)throw error;
 
-const card=document.createElement("div");
-card.className="order new";
+    const card=document.createElement("div");
+    card.className="order new";
 
-const head=document.createElement("div");
-head.className="order-head";
+    const head=document.createElement("div");
+    head.className="order-head";
 
-const table=document.createElement("div");
-table.className="table";
-table.textContent="Table "+order.table_number;
+    const table=document.createElement("div");
+    table.className="table";
+    table.textContent="Table "+order.table_number;
 
-const badge=document.createElement("span");
-badge.className="badge";
-badge.textContent="EN ATTENTE";
+    const badge=document.createElement("span");
+    badge.className="badge";
+    badge.textContent="EN ATTENTE";
 
-head.append(table,badge);
-card.appendChild(head);
+    head.append(table,badge);
+    card.appendChild(head);
 
-(items||[]).forEach(item=>{
-const line=document.createElement("div");
-line.className="product";
+    (items||[]).forEach(item=>{
+      const line=document.createElement("div");
+      line.className="product";
 
-const name=document.createElement("span");
-name.textContent=item.quantity+" × "+item.product_name;
+      const name=document.createElement("span");
+      name.textContent=item.quantity+" × "+item.product_name;
 
-const price=document.createElement("span");
-price.textContent=Number(item.line_total).toFixed(3)+" TND";
+      const price=document.createElement("span");
+      price.textContent=Number(item.line_total).toFixed(3)+" TND";
 
-line.append(name,price);
-card.appendChild(line);
-});
+      line.append(name,price);
+      card.appendChild(line);
+    });
 
-if(order.customer_note){
-const note=document.createElement("div");
-note.className="note";
-note.textContent="Note : "+order.customer_note;
-card.appendChild(note);
-}
+    if(order.customer_note){
+      const note=document.createElement("div");
+      note.className="note";
+      note.textContent="Note : "+order.customer_note;
+      card.appendChild(note);
+    }
 
-const total=document.createElement("div");
-total.className="total";
-total.textContent="Total : "+Number(order.total).toFixed(3)+" TND";
-card.appendChild(total);
+    const total=document.createElement("div");
+    total.className="total";
+    total.textContent="Total : "+Number(order.total).toFixed(3)+" TND";
+    card.appendChild(total);
 
-const date=document.createElement("p");
-date.className="small";
-date.textContent=new Date(order.created_at).toLocaleString("fr-FR");
-card.appendChild(date);
+    const date=document.createElement("p");
+    date.className="small";
+    date.textContent=new Date(order.created_at).toLocaleString("fr-FR");
+    card.appendChild(date);
 
-/* زوز أزرار فقط */
-const actions=document.createElement("div");
-actions.className="actions";
+    /* زوز أزرار فقط */
+    const actions=document.createElement("div");
+    actions.className="actions";
 
-const acceptButton=document.createElement("button");
-acceptButton.className="accept";
-acceptButton.textContent="✓ Acceptée";
-acceptButton.onclick=()=>{
-updateOrderStatus(order.id,"accepted",acceptButton);
-};
+    const acceptButton=document.createElement("button");
+    acceptButton.className="accept";
+    acceptButton.textContent="✓ Acceptée";
+    acceptButton.onclick=()=>{
+      updateOrderStatus(order.id,"accepted",acceptButton);
+    };
 
-const cancelButton=document.createElement("button");
-cancelButton.className="cancel";
-cancelButton.textContent="✕ Annulée";
-cancelButton.onclick=()=>{
-updateOrderStatus(order.id,"cancelled",cancelButton);
-};
+    const cancelButton=document.createElement("button");
+    cancelButton.className="cancel";
+    cancelButton.textContent="✕ Annulée";
+    cancelButton.onclick=()=>{
+      updateOrderStatus(order.id,"cancelled",cancelButton);
+    };
 
-actions.append(acceptButton,cancelButton);
-card.appendChild(actions);
+    actions.append(acceptButton,cancelButton);
+    card.appendChild(actions);
 
-list.appendChild(card);
-}
+    list.appendChild(card);
+  }
+
+  // نرجّعو الطلبات المقبولة للقائمة بعد كل تحديث
+  acceptedOrderCards.forEach(card=>{
+    list.appendChild(card);
+  });
 }
 
 async function logout(){
-await db.auth.signOut();
-location.reload();
+  await db.auth.signOut();
+  location.reload();
 }
 
 db.auth.getSession().then(async({data})=>{
-if(data.session)await startReceiver(data.session.user);
+  if(data.session)await startReceiver(data.session.user);
 });
 </script>
 </body>
