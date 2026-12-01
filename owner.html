@@ -142,7 +142,6 @@ let editingProductId=null;
 let categories=[];
 let currentImageUrl="";
 
-/* NOTIFICATIONS SONORES */
 let knownPendingOrderIds=null;
 let orderSoundEnabled=false;
 let orderAudioContext=null;
@@ -152,23 +151,17 @@ let ordersLoading=false;
 function enableOrderSound(){
  try{
   const AudioContextClass=window.AudioContext||window.webkitAudioContext;
-
   if(!AudioContextClass){
    alert("Votre navigateur ne supporte pas le son.");
    return;
   }
-
-  if(!orderAudioContext){
-   orderAudioContext=new AudioContextClass();
-  }
-
+  if(!orderAudioContext)orderAudioContext=new AudioContextClass();
   orderAudioContext.resume().then(()=>{
    orderSoundEnabled=true;
    el("soundBtn").textContent="🔔 Son activé";
    el("soundBtn").style.background="#d9f2df";
    playOrderAlert();
   });
-
  }catch(error){
   alert("Erreur audio : "+error.message);
  }
@@ -176,25 +169,18 @@ function enableOrderSound(){
 
 function playOrderAlert(){
  if(!orderSoundEnabled||!orderAudioContext)return;
-
  const frequencies=[880,1100,880];
-
  frequencies.forEach((frequency,index)=>{
   const oscillator=orderAudioContext.createOscillator();
   const gain=orderAudioContext.createGain();
-
   oscillator.type="sine";
   oscillator.frequency.value=frequency;
-
   const start=orderAudioContext.currentTime+index*0.25;
-
   gain.gain.setValueAtTime(0.0001,start);
   gain.gain.exponentialRampToValueAtTime(0.25,start+0.04);
   gain.gain.exponentialRampToValueAtTime(0.0001,start+0.20);
-
   oscillator.connect(gain);
   gain.connect(orderAudioContext.destination);
-
   oscillator.start(start);
   oscillator.stop(start+0.22);
  });
@@ -203,11 +189,8 @@ function playOrderAlert(){
 function startOrdersPolling(){
  if(ordersPollingStarted)return;
  ordersPollingStarted=true;
-
  setInterval(()=>{
-  if(restaurantId){
-   loadOrders();
-  }
+  if(restaurantId)loadOrders();
  },10000);
 }
 
@@ -220,14 +203,11 @@ function el(id){
 async function login(){
  const email=el("email").value.trim();
  const password=el("password").value;
-
  const {data,error}=await db.auth.signInWithPassword({email,password});
-
  if(error){
   el("loginMessage").textContent=error.message;
   return;
  }
-
  await startDashboard(data.user);
 }
 
@@ -241,11 +221,7 @@ async function startDashboard(user){
   .eq("user_id",user.id)
   .eq("role","owner");
 
- if(error){
-  alert(error.message);
-  return;
- }
-
+ if(error){alert(error.message);return;}
  if(!membership||membership.length===0){
   alert("Ce compte n'est pas encore associé à un restaurant.");
   return;
@@ -259,10 +235,7 @@ async function startDashboard(user){
   .eq("id",restaurantId)
   .single();
 
- if(restaurantError){
-  alert(restaurantError.message);
-  return;
- }
+ if(restaurantError){alert(restaurantError.message);return;}
 
  restaurantSlug=restaurant.slug;
  el("restaurantName").textContent=restaurant.name;
@@ -271,7 +244,6 @@ async function startDashboard(user){
  await loadCategories();
  await loadProducts();
  await loadOrders();
-
  startOrdersPolling();
 }
 
@@ -291,31 +263,21 @@ function orderStatusLabel(status){
  return found?found.label:status;
 }
 
-/* إخفاء الطلبات المكتملة والملغاة بعد 30 دقيقة */
 function shouldHideOrder(order){
- if(order.status!=="completed"&&order.status!=="cancelled"){
-  return false;
- }
-
+ if(order.status!=="completed"&&order.status!=="cancelled")return false;
  const changedAt=order.status_changed_at;
-
  if(!changedAt)return false;
-
  const elapsed=Date.now()-new Date(changedAt).getTime();
-
  return elapsed>=30*60*1000;
 }
 
 async function loadOrders(){
- if(ordersLoading)return;
- if(!restaurantId)return;
-
+ if(ordersLoading||!restaurantId)return;
  ordersLoading=true;
 
  const list=el("ordersList");
  const message=el("ordersMessage");
  const refreshButton=el("refreshOrdersBtn");
-
  refreshButton.disabled=true;
 
  try{
@@ -328,7 +290,6 @@ async function loadOrders(){
 
   if(error)throw error;
 
-  /* اكتشاف الطلبيات الجديدة */
   const newPendingOrders=(orders||[]).filter(order=>
    order.status==="pending" &&
    knownPendingOrderIds!==null &&
@@ -346,9 +307,7 @@ async function loadOrders(){
    message.textContent="🔔 Nouvelle commande reçue !";
   }
 
-  /* نستثنيو الطلبات اللي فاتت 30 دقيقة */
   const visibleOrders=(orders||[]).filter(order=>!shouldHideOrder(order));
-
   list.innerHTML="";
 
   if(visibleOrders.length===0){
@@ -376,9 +335,7 @@ async function loadOrders(){
 
    const date=document.createElement("small");
    date.style.color="#777";
-   date.textContent=order.created_at
-    ?new Date(order.created_at).toLocaleString("fr-FR")
-    :"";
+   date.textContent=order.created_at?new Date(order.created_at).toLocaleString("fr-FR"):"";
 
    heading.append(title,date);
    card.appendChild(heading);
@@ -438,20 +395,29 @@ async function loadOrders(){
     try{
      const newStatus=statusSelect.value;
 
-     const {error:updateError}=await db
+     /* تحديث الحالة وقراءة القيمة المحفوظة فعلياً */
+     const {data:updatedOrder,error:updateError}=await db
       .from("orders")
       .update({status:newStatus})
       .eq("id",order.id)
-      .eq("restaurant_id",restaurantId);
+      .eq("restaurant_id",restaurantId)
+      .select("id,status")
+      .single();
 
      if(updateError)throw updateError;
 
-     order.status=newStatus;
+     if(!updatedOrder){
+      throw new Error("Aucune commande retournée après la mise à jour.");
+     }
 
-     statusLine.textContent="État : "+orderStatusLabel(newStatus);
-     message.textContent="Statut de la commande mis à jour.";
+     if(updatedOrder.status!==newStatus){
+      throw new Error("Le statut enregistré ne correspond pas au statut demandé.");
+     }
 
-     /* إعادة تحميل القائمة لحساب وقت الاختفاء */
+     order.status=updatedOrder.status;
+     message.textContent="Statut enregistré : "+orderStatusLabel(updatedOrder.status);
+
+     /* تحديث القائمة بعد تأكيد الحفظ */
      await loadOrders();
 
     }catch(updateError){
@@ -484,7 +450,6 @@ function makeToken(){
 
 async function addTable(){
  const number=Number(el("tableNumber").value);
-
  if(!Number.isInteger(number)||number<1){
   el("tableMessage").textContent="Entrez un numéro de table valide.";
   return;
@@ -502,7 +467,6 @@ async function addTable(){
    .eq("table_number",number);
 
   if(checkError)throw checkError;
-
   if(existing&&existing.length){
    el("tableMessage").textContent="Cette table existe déjà.";
    return;
@@ -544,7 +508,6 @@ async function loadTables(){
  }
 
  list.innerHTML="";
-
  if(!data||data.length===0){
   list.textContent="Aucune table pour le moment.";
   return;
@@ -586,10 +549,7 @@ async function loadTables(){
 
 function showTableQR(table,row){
  const old=row.querySelector(".table-qr");
- if(old){
-  old.remove();
-  return;
- }
+ if(old){old.remove();return;}
 
  const panel=document.createElement("div");
  panel.className="table-qr";
@@ -630,14 +590,12 @@ function showTableQR(table,row){
 
   setTimeout(()=>{
    const canvas=qrHolder.querySelector("canvas");
-
    if(!canvas){
     note.textContent="Impossible de générer le QR Code. Actualisez la page.";
     return;
    }
 
    downloadButton.disabled=false;
-
    downloadButton.onclick=()=>{
     const png=canvas.toDataURL("image/png");
     const link=document.createElement("a");
@@ -679,10 +637,7 @@ async function loadCategories(){
   .eq("restaurant_id",restaurantId)
   .order("sort_order");
 
- if(error){
-  showMessage(error.message);
-  return;
- }
+ if(error){showMessage(error.message);return;}
 
  categories=data||[];
 
@@ -753,10 +708,7 @@ async function addCategory(){
   active:true
  });
 
- if(error){
-  showMessage(error.message);
-  return;
- }
+ if(error){showMessage(error.message);return;}
 
  el("catFr").value="";
  el("catAr").value="";
@@ -776,10 +728,7 @@ async function editCategory(cat){
   .eq("id",cat.id)
   .eq("restaurant_id",restaurantId);
 
- if(error){
-  showMessage(error.message);
-  return;
- }
+ if(error){showMessage(error.message);return;}
 
  showMessage("Catégorie modifiée !");
  await loadCategories();
@@ -792,10 +741,7 @@ async function deleteCategory(id){
   .eq("category_id",id)
   .limit(1);
 
- if(used.error){
-  showMessage(used.error.message);
-  return;
- }
+ if(used.error){showMessage(used.error.message);return;}
 
  if(used.data.length){
   showMessage("Cette catégorie contient des produits. Changez leur catégorie avant de la supprimer.");
@@ -809,10 +755,7 @@ async function deleteCategory(id){
   .eq("id",id)
   .eq("restaurant_id",restaurantId);
 
- if(error){
-  showMessage(error.message);
-  return;
- }
+ if(error){showMessage(error.message);return;}
 
  showMessage("Catégorie supprimée !");
  await loadCategories();
@@ -934,10 +877,7 @@ async function loadProducts(){
   .eq("restaurant_id",restaurantId)
   .order("created_at",{ascending:false});
 
- if(error){
-  list.textContent=error.message;
-  return;
- }
+ if(error){list.textContent=error.message;return;}
 
  list.innerHTML="";
 
@@ -1026,10 +966,7 @@ async function deleteProduct(id){
   .eq("id",id)
   .eq("restaurant_id",restaurantId);
 
- if(error){
-  showMessage(error.message);
-  return;
- }
+ if(error){showMessage(error.message);return;}
 
  showMessage("Produit supprimé !");
  await loadProducts();
@@ -1071,4 +1008,5 @@ db.auth.getSession().then(async({data})=>{
 </script>
 </body>
 </html>
+
 
