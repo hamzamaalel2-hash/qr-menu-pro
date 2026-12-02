@@ -37,7 +37,6 @@ button:disabled{opacity:.6;cursor:not-allowed}
 .table-qr{margin-top:14px;padding:15px;background:#f8f8f5;border-radius:10px;text-align:center}
 .qr-image{display:flex;justify-content:center;margin:12px auto;background:white;padding:12px;width:max-content}
 .qr-image img,.qr-image canvas{max-width:100%;height:auto}
-.table-qr p{font-size:13px;color:#666;margin:8px}
 .receiver-button{
  background:#d99b19;
  color:#172d28;
@@ -280,10 +279,12 @@ function orderStatusLabel(status){
  return found?found.label:status;
 }
 
+/* CACHER LA COMMANDE 30 MINUTES APRES DERNIER CHANGEMENT DE STATUT */
+
 function shouldHideOrder(order){
- if(order.status!=="completed"&&order.status!=="cancelled")return false;
  const changedAt=order.status_changed_at;
  if(!changedAt)return false;
+
  const elapsed=Date.now()-new Date(changedAt).getTime();
  return elapsed>=30*60*1000;
 }
@@ -412,12 +413,20 @@ async function loadOrders(){
     try{
      const newStatus=statusSelect.value;
 
+     /* ENREGISTRER LE NOUVEAU STATUT ET L'HEURE DU CHANGEMENT */
+
+     const statusUpdate={status:newStatus};
+
+     if(newStatus!==order.status){
+      statusUpdate.status_changed_at=new Date().toISOString();
+     }
+
      const {data:updatedOrder,error:updateError}=await db
       .from("orders")
-      .update({status:newStatus})
+      .update(statusUpdate)
       .eq("id",order.id)
       .eq("restaurant_id",restaurantId)
-      .select("id,status")
+      .select("id,status,status_changed_at")
       .single();
 
      if(updateError)throw updateError;
@@ -431,6 +440,8 @@ async function loadOrders(){
      }
 
      order.status=updatedOrder.status;
+     order.status_changed_at=updatedOrder.status_changed_at;
+
      message.textContent="Statut enregistré : "+orderStatusLabel(updatedOrder.status);
 
      await loadOrders();
