@@ -38,6 +38,14 @@ button:disabled{opacity:.6;cursor:not-allowed}
 .qr-image{display:flex;justify-content:center;margin:12px auto;background:white;padding:12px;width:max-content}
 .qr-image img,.qr-image canvas{max-width:100%;height:auto}
 .table-qr p{font-size:13px;color:#666;margin:8px}
+.receiver-button{
+ background:#d99b19;
+ color:#172d28;
+ padding:13px 18px;
+ font-size:15px;
+ margin:10px 3px 3px;
+}
+.receiver-button:hover{background:#efb83e}
 @media(max-width:550px){
  .item{align-items:flex-start;flex-wrap:wrap}
  .item-info{min-width:55%}
@@ -63,6 +71,11 @@ button:disabled{opacity:.6;cursor:not-allowed}
 <div class="card">
 <h1>Mon restaurant</h1>
 <p id="restaurantName"></p>
+
+<button class="receiver-button" onclick="openReceiver()">
+ 📥 Ouvrir réception des commandes
+</button>
+
 <button class="edit" onclick="logout()">Déconnexion</button>
 </div>
 
@@ -147,6 +160,10 @@ let orderSoundEnabled=false;
 let orderAudioContext=null;
 let ordersPollingStarted=false;
 let ordersLoading=false;
+
+function openReceiver(){
+ window.open("./receiver.html","_blank");
+}
 
 function enableOrderSound(){
  try{
@@ -395,7 +412,6 @@ async function loadOrders(){
     try{
      const newStatus=statusSelect.value;
 
-     /* تحديث الحالة وقراءة القيمة المحفوظة فعلياً */
      const {data:updatedOrder,error:updateError}=await db
       .from("orders")
       .update({status:newStatus})
@@ -417,7 +433,6 @@ async function loadOrders(){
      order.status=updatedOrder.status;
      message.textContent="Statut enregistré : "+orderStatusLabel(updatedOrder.status);
 
-     /* تحديث القائمة بعد تأكيد الحفظ */
      await loadOrders();
 
     }catch(updateError){
@@ -1008,5 +1023,4 @@ db.auth.getSession().then(async({data})=>{
 </script>
 </body>
 </html>
-
 
