@@ -28,60 +28,98 @@ button:disabled{opacity:.5;cursor:not-allowed}
 #loginMessage,#message{color:#f1c75b;font-size:13px;margin-top:8px}
 .small{color:#999;font-size:12px}
 
-/* Popup */
+/* النافذة العايمة */
 .order-popup{
- position:fixed;z-index:99999;right:20px;bottom:20px;
- width:340px;max-width:calc(100vw - 24px);
- background:#171717;border:2px solid #d6a72e;border-radius:17px;
+ position:fixed;
+ z-index:99999;
+ top:12px;
+ right:12px;
+ left:auto;
+ bottom:auto;
+ width:300px;
+ max-width:calc(100vw - 24px);
+ background:#171717;
+ border:2px solid #d6a72e;
+ border-radius:17px;
  box-shadow:0 8px 35px #000c,0 0 18px #e8bb4330;
- overflow:hidden;animation:popupEnter .35s ease
+ overflow:hidden;
+ animation:popupEnter .35s ease;
 }
 @keyframes popupEnter{
- from{transform:translateY(25px) scale(.94);opacity:0}
+ from{transform:translateY(20px) scale(.94);opacity:0}
  to{transform:translateY(0) scale(1);opacity:1}
 }
 @keyframes notificationPulse{
  0%,100%{box-shadow:0 0 8px #e8bb4340}
  50%{box-shadow:0 0 22px #e8bb43aa}
 }
+@keyframes newOrderShake{
+ 0%,100%{transform:translateX(0)}
+ 20%{transform:translateX(-4px)}
+ 40%{transform:translateX(4px)}
+ 60%{transform:translateX(-3px)}
+ 80%{transform:translateX(3px)}
+}
 .popup-head{
- width:100%;background:linear-gradient(120deg,#252525,#111);
- color:white;padding:13px;display:flex;align-items:center;
- justify-content:space-between;gap:8px;text-align:left;border-radius:0
+ width:100%;
+ background:linear-gradient(120deg,#252525,#111);
+ color:white;
+ padding:11px;
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ gap:7px;
+ text-align:left;
+ border-radius:0;
 }
 .popup-head.new-alert{animation:notificationPulse 1.2s infinite}
-.popup-head-left{display:flex;align-items:center;gap:10px;min-width:0}
-.bell-icon{font-size:25px;color:#f1c75b}
-.popup-title{color:#f1c75b;font-size:14px;font-weight:bold}
-.popup-subtitle{color:#bbb;font-size:12px;margin-top:4px}
+.popup-head.shake{animation:newOrderShake .5s ease}
+.popup-head-left{display:flex;align-items:center;gap:9px;min-width:0}
+.bell-icon{font-size:23px;color:#f1c75b}
+.popup-title{color:#f1c75b;font-size:13px;font-weight:bold}
+.popup-subtitle{color:#bbb;font-size:11px;margin-top:4px}
 .popup-count{
- background:#d52d2d;color:white;border-radius:50%;min-width:25px;
- height:25px;display:flex;align-items:center;justify-content:center;font-size:12px
+ background:#d52d2d;color:white;border-radius:50%;
+ min-width:24px;height:24px;
+ display:flex;align-items:center;justify-content:center;font-size:12px
 }
-.popup-arrow{color:#f1c75b;font-size:20px;transition:transform .2s}
+.popup-arrow{color:#f1c75b;font-size:19px;transition:transform .2s}
 .order-popup.expanded .popup-arrow{transform:rotate(180deg)}
-.popup-details{display:none;padding:14px;border-top:1px solid #59451b}
+.popup-details{display:none;padding:13px;border-top:1px solid #59451b}
 .order-popup.expanded .popup-details{display:block}
-.popup-table{font-size:20px;font-weight:bold;color:#f1c75b;margin-bottom:8px}
+.popup-table{font-size:19px;font-weight:bold;color:#f1c75b;margin-bottom:8px}
 .popup-order-number{color:#e9bd4c;font-size:12px;margin-bottom:8px}
 .popup-product{
  display:flex;justify-content:space-between;gap:8px;
  padding:8px 0;border-bottom:1px solid #353535;font-size:13px
 }
 .popup-note{color:#bbb;font-size:12px;margin-top:10px}
-.popup-total{color:#f1c75b;font-size:19px;font-weight:bold;text-align:right;margin:13px 0}
+.popup-total{color:#f1c75b;font-size:18px;font-weight:bold;text-align:right;margin:13px 0}
 .popup-actions{display:flex;gap:8px}
 .popup-actions button{flex:1;padding:12px 5px;font-size:13px}
 .popup-date{color:#888;font-size:11px;margin-top:10px}
+.drag-handle{
+ color:#e9bd4c;
+ font-size:20px;
+ cursor:grab;
+ padding:5px 7px;
+ touch-action:none;
+ user-select:none;
+ flex-shrink:0;
+}
+.drag-handle:active{cursor:grabbing}
 .accepted-area{margin-top:16px}
 .accepted-card{
  background:#193324;border:1px solid #318b50;border-radius:10px;
  padding:11px;margin-top:8px;font-size:13px;color:#a6edb9
 }
 @media(max-width:600px){
- body{padding:8px}.panel{padding:12px}.brand{font-size:16px}
- .order-popup{right:12px;bottom:12px;width:auto;left:12px;max-width:none}
- .popup-head{padding:12px}.popup-details{padding:12px}
+ body{padding:8px}
+ .panel{padding:12px}
+ .brand{font-size:16px}
+ .order-popup{width:280px;max-width:calc(100vw - 24px)}
+ .popup-head{padding:10px}
+ .popup-details{padding:11px}
 }
 </style>
 </head>
@@ -116,20 +154,25 @@ button:disabled{opacity:.5;cursor:not-allowed}
  </div>
 </div>
 
-<div class="order-popup hidden" id="orderPopup">
+<!-- نافذة الإشعارات العايمة -->
+<div class="order-popup" id="orderPopup">
  <button class="popup-head" id="popupHead" onclick="togglePopup()">
   <div class="popup-head-left">
    <div class="bell-icon">🔔</div>
    <div>
-    <div class="popup-title">Nouvelle commande !</div>
-    <div class="popup-subtitle" id="popupSubtitle">Cliquez pour voir les détails</div>
+    <div class="popup-title" id="popupTitle">QR MENU — Notifications</div>
+    <div class="popup-subtitle" id="popupSubtitle">Aucune nouvelle commande</div>
    </div>
   </div>
-  <div style="display:flex;align-items:center;gap:9px">
-   <div class="popup-count" id="popupCount">1</div>
+
+  <div class="drag-handle" id="dragHandle" title="Déplacer">⠿</div>
+
+  <div style="display:flex;align-items:center;gap:7px">
+   <div class="popup-count" id="popupCount">0</div>
    <div class="popup-arrow">⌄</div>
   </div>
  </button>
+
  <div class="popup-details" id="popupDetails"></div>
 </div>
 
@@ -151,14 +194,22 @@ let renderVersion=0;
 
 const el=id=>document.getElementById(id);
 
+/* تسجيل الدخول */
 async function login(){
  const email=el("email").value.trim();
  const password=el("password").value;
+
  const {data,error}=await db.auth.signInWithPassword({email,password});
- if(error){el("loginMessage").textContent=error.message;return}
+
+ if(error){
+  el("loginMessage").textContent=error.message;
+  return;
+ }
+
  await startReceiver(data.user);
 }
 
+/* تشغيل صفحة الكاشي */
 async function startReceiver(user){
  el("loginBox").classList.add("hidden");
  el("receiverBox").classList.remove("hidden");
@@ -169,7 +220,11 @@ async function startReceiver(user){
   .eq("user_id",user.id)
   .in("role",["owner","cashier"]);
 
- if(error){el("message").textContent=error.message;return}
+ if(error){
+  el("message").textContent=error.message;
+  return;
+ }
+
  if(!membership||membership.length===0){
   el("message").textContent="Aucun restaurant associé à ce compte.";
   return;
@@ -178,9 +233,15 @@ async function startReceiver(user){
  restaurantId=membership[0].restaurant_id;
 
  const {data:restaurant,error:restaurantError}=await db
-  .from("restaurants").select("name").eq("id",restaurantId).single();
+  .from("restaurants")
+  .select("name")
+  .eq("id",restaurantId)
+  .single();
 
- if(restaurantError){el("message").textContent=restaurantError.message;return}
+ if(restaurantError){
+  el("message").textContent=restaurantError.message;
+  return;
+ }
 
  el("restaurantName").textContent="Restaurant : "+restaurant.name;
  el("connection").textContent="● Connecté";
@@ -195,10 +256,16 @@ async function startReceiver(user){
  }
 }
 
+/* تفعيل الصوت */
 function enableSound(){
  try{
   const AudioClass=window.AudioContext||window.webkitAudioContext;
-  if(!AudioClass){alert("Son non supporté.");return}
+
+  if(!AudioClass){
+   alert("Son non supporté.");
+   return;
+  }
+
   if(!audioContext)audioContext=new AudioClass();
 
   audioContext.resume().then(()=>{
@@ -206,7 +273,9 @@ function enableSound(){
    playSound();
    el("message").textContent="🔔 Son activé !";
   });
- }catch(error){alert(error.message)}
+ }catch(error){
+  alert(error.message);
+ }
 }
 
 function playSound(){
@@ -216,23 +285,31 @@ function playSound(){
   const oscillator=audioContext.createOscillator();
   const gain=audioContext.createGain();
   const start=audioContext.currentTime+index*.25;
+
   oscillator.frequency.value=frequency;
   oscillator.type="sine";
+
   gain.gain.setValueAtTime(.0001,start);
   gain.gain.exponentialRampToValueAtTime(.25,start+.04);
   gain.gain.exponentialRampToValueAtTime(.0001,start+.20);
+
   oscillator.connect(gain);
   gain.connect(audioContext.destination);
+
   oscillator.start(start);
   oscillator.stop(start+.22);
  });
 }
 
+/* إشعارات المتصفح */
 async function enableNotifications(){
  if(!("Notification" in window)){
-  alert("Notifications non supportées.");return;
+  alert("Notifications non supportées.");
+  return;
  }
+
  const permission=await Notification.requestPermission();
+
  el("message").textContent=permission==="granted"
   ?"Notifications activées !":"Autorisation refusée.";
 }
@@ -240,10 +317,16 @@ async function enableNotifications(){
 function notifyNewOrder(order){
  playSound();
 
+ const head=el("popupHead");
+ head.classList.remove("shake");
+ void head.offsetWidth;
+ head.classList.add("shake");
+
  if("Notification" in window&&Notification.permission==="granted"){
   const notification=new Notification("Nouvelle commande !",{
    body:"Table "+order.table_number+" — "+Number(order.total).toFixed(3)+" TND"
   });
+
   notification.onclick=()=>{
    window.focus();
    notification.close();
@@ -253,8 +336,10 @@ function notifyNewOrder(order){
  }
 }
 
+/* جلب الطلبيات */
 async function loadOrders(firstLoad){
  if(loading||!restaurantId)return;
+
  loading=true;
 
  try{
@@ -271,8 +356,8 @@ async function loadOrders(firstLoad){
   const currentOrders=orders||[];
   const currentIds=new Set(currentOrders.map(order=>order.id));
 
-  // أول دخول: نسجّل الطلبات الموجودة دون إطلاق إنذار
   if(knownOrderIds===null){
+   // الطلبات الموجودة عند أول دخول لا تعمل إنذار
    knownOrderIds=currentIds;
   }else{
    const newOrders=currentOrders.filter(order=>!knownOrderIds.has(order.id));
@@ -299,34 +384,45 @@ async function loadOrders(firstLoad){
  }
 }
 
+/* فتح وغلق النافذة */
 function togglePopup(){
  expanded=!expanded;
  renderPopup();
 }
 
+/* عرض النافذة */
 async function renderPopup(){
  const popup=el("orderPopup");
  const head=el("popupHead");
  const details=el("popupDetails");
  const thisRender=++renderVersion;
 
+ // النافذة تبقى موجودة حتى من غير طلبيات
+ popup.classList.remove("hidden");
+ popup.classList.toggle("expanded",expanded);
+
+ el("popupCount").textContent=pendingOrders.length;
+
  if(!pendingOrders.length){
-  popup.classList.add("hidden");
+  el("popupTitle").textContent="QR MENU — Notifications";
+  el("popupSubtitle").textContent="Aucune nouvelle commande";
+  head.classList.remove("new-alert");
+  details.innerHTML="";
   expanded=false;
+  popup.classList.remove("expanded");
   return;
  }
 
- popup.classList.remove("hidden");
- popup.classList.toggle("expanded",expanded);
+ el("popupTitle").textContent="Nouvelle commande !";
  head.classList.add("new-alert");
- el("popupCount").textContent=pendingOrders.length;
 
  if(pendingOrders.length===1){
   el("popupSubtitle").textContent=
    "Table "+pendingOrders[0].table_number+" — "+
    Number(pendingOrders[0].total).toFixed(3)+" TND";
  }else{
-  el("popupSubtitle").textContent=pendingOrders.length+" commandes en attente";
+  el("popupSubtitle").textContent=
+   pendingOrders.length+" commandes en attente";
  }
 
  if(!expanded){
@@ -343,7 +439,12 @@ async function renderPopup(){
   .eq("order_id",order.id);
 
  if(thisRender!==renderVersion)return;
- if(error){details.textContent="Erreur : "+error.message;return}
+
+ if(error){
+  details.textContent="Erreur : "+error.message;
+  return;
+ }
+
  if(!pendingOrders.length||pendingOrders[0].id!==order.id)return;
 
  details.innerHTML="";
@@ -406,15 +507,19 @@ async function renderPopup(){
  details.appendChild(actions);
 }
 
+/* قبول أو رفض الطلبية */
 async function updateOrderStatus(orderId,newStatus,button){
  if(!restaurantId)return;
 
  const confirmation=newStatus==="accepted"
-  ?"Accepter cette commande ?":"Refuser cette commande ?";
+  ?"Accepter cette commande ?"
+  :"Refuser cette commande ?";
+
  if(!confirm(confirmation))return;
 
  const actions=button.closest(".popup-actions");
  const buttons=actions.querySelectorAll("button");
+
  buttons.forEach(b=>b.disabled=true);
  button.textContent="En cours...";
 
@@ -429,6 +534,7 @@ async function updateOrderStatus(orderId,newStatus,button){
    .single();
 
   if(error)throw error;
+
   if(!updatedOrder||updatedOrder.status!==newStatus){
    throw new Error("La mise à jour n'a pas été confirmée.");
   }
@@ -455,12 +561,14 @@ async function updateOrderStatus(orderId,newStatus,button){
  }
 }
 
+/* الطلبية المقبولة تبقى 10 دقايق */
 function showAcceptedOrder(order){
  if(!order)return;
 
  const area=el("acceptedArea");
  const card=document.createElement("div");
  card.className="accepted-card";
+
  card.textContent=
   "✓ Commande acceptée — Table "+order.table_number+
   " — Suppression dans 10 minutes.";
@@ -479,13 +587,107 @@ function showAcceptedOrder(order){
  acceptedTimers.set(order.id,timer);
 }
 
+/* تسجيل الخروج */
 async function logout(){
  await db.auth.signOut();
  location.reload();
 }
 
+/* تحريك النافذة بالماوس أو باللمس */
+(function(){
+ const popup=el("orderPopup");
+ const handle=el("dragHandle");
+
+ let dragging=false;
+ let startX=0;
+ let startY=0;
+ let startLeft=0;
+ let startTop=0;
+
+ function limitPosition(left,top){
+  const maxLeft=Math.max(0,window.innerWidth-popup.offsetWidth);
+  const maxTop=Math.max(0,window.innerHeight-popup.offsetHeight);
+
+  return {
+   left:Math.max(0,Math.min(maxLeft,left)),
+   top:Math.max(0,Math.min(maxTop,top))
+  };
+ }
+
+ function savePosition(left,top){
+  try{
+   localStorage.setItem("cashierPopupPosition",JSON.stringify({left,top}));
+  }catch(e){}
+ }
+
+ function applyPosition(left,top){
+  const pos=limitPosition(left,top);
+  popup.style.left=pos.left+"px";
+  popup.style.top=pos.top+"px";
+  popup.style.right="auto";
+  popup.style.bottom="auto";
+  return pos;
+ }
+
+ // استرجاع آخر مكان اختاره الكاشي
+ try{
+  const saved=JSON.parse(localStorage.getItem("cashierPopupPosition")||"null");
+
+  if(saved&&Number.isFinite(saved.left)&&Number.isFinite(saved.top)){
+   applyPosition(saved.left,saved.top);
+  }
+ }catch(e){}
+
+ handle.addEventListener("pointerdown",function(e){
+  e.preventDefault();
+  e.stopPropagation();
+
+  const rect=popup.getBoundingClientRect();
+
+  dragging=true;
+  startX=e.clientX;
+  startY=e.clientY;
+  startLeft=rect.left;
+  startTop=rect.top;
+
+  handle.setPointerCapture(e.pointerId);
+ });
+
+ handle.addEventListener("pointermove",function(e){
+  if(!dragging)return;
+
+  e.preventDefault();
+
+  applyPosition(
+   startLeft+e.clientX-startX,
+   startTop+e.clientY-startY
+  );
+ });
+
+ function stopDragging(){
+  if(!dragging)return;
+  dragging=false;
+
+  const rect=popup.getBoundingClientRect();
+  savePosition(rect.left,rect.top);
+ }
+
+ handle.addEventListener("pointerup",stopDragging);
+ handle.addEventListener("pointercancel",stopDragging);
+
+ // إذا تبدّل حجم الشاشة، نرجّع النافذة داخل الشاشة
+ window.addEventListener("resize",function(){
+  const rect=popup.getBoundingClientRect();
+  const pos=applyPosition(rect.left,rect.top);
+  savePosition(pos.left,pos.top);
+ });
+})();
+
+/* استرجاع جلسة الدخول */
 db.auth.getSession().then(async({data})=>{
- if(data.session)await startReceiver(data.session.user);
+ if(data.session){
+  await startReceiver(data.session.user);
+ }
 });
 </script>
 </body>
