@@ -145,6 +145,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
    <div style="display:flex;gap:7px;flex-wrap:wrap">
     <button class="gold" onclick="enableSound()">🔔 Activer le son</button>
     <button class="dark" onclick="enableNotifications()">Notifications</button>
+    <button class="gold" onclick="openFloatingWindow()">🪟 Fenêtre au-dessus des programmes</button>
     <button class="dark" onclick="logout()">Déconnexion</button>
    </div>
    <p id="restaurantName" style="color:#e9bd4c;margin:12px 0"></p>
@@ -154,7 +155,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
  </div>
 </div>
 
-<!-- نافذة الإشعارات العايمة -->
+<!-- نافذة الإشعارات -->
 <div class="order-popup" id="orderPopup">
  <button class="popup-head" id="popupHead" onclick="togglePopup()">
   <div class="popup-head-left">
@@ -192,7 +193,16 @@ let expanded=false;
 let acceptedTimers=new Map();
 let renderVersion=0;
 
-const el=id=>document.getElementById(id);
+let pipWindow=null;
+let popupPlaceholder=null;
+
+/* البحث عن العناصر في الصفحة أو نافذة PiP */
+const el=id=>{
+ return document.getElementById(id) ||
+  (pipWindow&&!pipWindow.closed
+   ?pipWindow.document.getElementById(id)
+   :null);
+};
 
 /* تسجيل الدخول */
 async function login(){
@@ -253,6 +263,103 @@ async function startReceiver(user){
   setInterval(()=>{
    if(restaurantId)loadOrders(false);
   },5000);
+ }
+}
+
+/* فتح نافذة مستقلة فوق البرامج */
+async function openFloatingWindow(){
+
+ if(!("documentPictureInPicture" in window)){
+  alert("Votre navigateur ne supporte pas cette fonctionnalité. Utilisez Google Chrome récent.");
+  return;
+ }
+
+ if(pipWindow&&!pipWindow.closed){
+  pipWindow.focus();
+  return;
+ }
+
+ try{
+  pipWindow=await window.documentPictureInPicture.requestWindow({
+   width:380,
+   height:320
+  });
+
+  pipWindow.document.title="QR MENU — Commandes";
+
+  /* نسخ التنسيقات إلى النافذة الجديدة */
+  document.querySelectorAll('style, link[rel="stylesheet"]').forEach(node=>{
+   pipWindow.document.head.appendChild(node.cloneNode(true));
+  });
+
+  const pipStyle=pipWindow.document.createElement("style");
+
+  pipStyle.textContent=`
+   html,body{
+    margin:0!important;
+    padding:8px!important;
+    width:100%!important;
+    min-height:100%!important;
+    background:#101010!important;
+    color:white!important;
+    font-family:Arial,sans-serif!important;
+    overflow:auto!important;
+   }
+
+   .order-popup{
+    position:relative!important;
+    top:auto!important;
+    right:auto!important;
+    left:auto!important;
+    bottom:auto!important;
+    width:100%!important;
+    max-width:none!important;
+    margin:0!important;
+    animation:none!important;
+   }
+
+   .drag-handle{
+    display:none!important;
+   }
+
+   .popup-details{
+    max-height:420px;
+    overflow-y:auto;
+   }
+  `;
+
+  pipWindow.document.head.appendChild(pipStyle);
+
+  /* نقل النافذة الأصلية بدل إنشاء نسخة */
+  const originalPopup=document.getElementById("orderPopup");
+
+  popupPlaceholder=document.createComment("popup-placeholder");
+  originalPopup.before(popupPlaceholder);
+
+  pipWindow.document.body.appendChild(originalPopup);
+
+  /* جعل زر فتح التفاصيل يعمل داخل PiP */
+  pipWindow.togglePopup=()=>window.togglePopup();
+
+  /* عند إغلاق PiP نرجّع النافذة إلى الصفحة */
+  pipWindow.addEventListener("pagehide",()=>{
+   const movedPopup=pipWindow
+    ?pipWindow.document.getElementById("orderPopup")
+    :null;
+
+   if(movedPopup&&popupPlaceholder&&popupPlaceholder.parentNode){
+    popupPlaceholder.replaceWith(movedPopup);
+   }
+
+   popupPlaceholder=null;
+   pipWindow=null;
+  });
+
+  renderPopup();
+
+ }catch(error){
+  pipWindow=null;
+  alert("Impossible d'ouvrir la fenêtre : "+error.message);
  }
 }
 
@@ -318,9 +425,12 @@ function notifyNewOrder(order){
  playSound();
 
  const head=el("popupHead");
- head.classList.remove("shake");
- void head.offsetWidth;
- head.classList.add("shake");
+
+ if(head){
+  head.classList.remove("shake");
+  void head.offsetWidth;
+  head.classList.add("shake");
+ }
 
  if("Notification" in window&&Notification.permission==="granted"){
   const notification=new Notification("Nouvelle commande !",{
@@ -357,7 +467,6 @@ async function loadOrders(firstLoad){
   const currentIds=new Set(currentOrders.map(order=>order.id));
 
   if(knownOrderIds===null){
-   // الطلبات الموجودة عند أول دخول لا تعمل إنذار
    knownOrderIds=currentIds;
   }else{
    const newOrders=currentOrders.filter(order=>!knownOrderIds.has(order.id));
@@ -395,9 +504,11 @@ async function renderPopup(){
  const popup=el("orderPopup");
  const head=el("popupHead");
  const details=el("popupDetails");
+
+ if(!popup||!head||!details)return;
+
  const thisRender=++renderVersion;
 
- // النافذة تبقى موجودة حتى من غير طلبيات
  popup.classList.remove("hidden");
  popup.classList.toggle("expanded",expanded);
 
@@ -593,7 +704,7 @@ async function logout(){
  location.reload();
 }
 
-/* تحريك النافذة بالماوس أو باللمس */
+/* تحريك النافذة داخل صفحة الكاشي */
 (function(){
  const popup=el("orderPopup");
  const handle=el("dragHandle");
@@ -629,7 +740,6 @@ async function logout(){
   return pos;
  }
 
- // استرجاع آخر مكان اختاره الكاشي
  try{
   const saved=JSON.parse(localStorage.getItem("cashierPopupPosition")||"null");
 
@@ -639,6 +749,8 @@ async function logout(){
  }catch(e){}
 
  handle.addEventListener("pointerdown",function(e){
+  if(pipWindow&&!pipWindow.closed)return;
+
   e.preventDefault();
   e.stopPropagation();
 
@@ -675,8 +787,9 @@ async function logout(){
  handle.addEventListener("pointerup",stopDragging);
  handle.addEventListener("pointercancel",stopDragging);
 
- // إذا تبدّل حجم الشاشة، نرجّع النافذة داخل الشاشة
  window.addEventListener("resize",function(){
+  if(pipWindow&&!pipWindow.closed)return;
+
   const rect=popup.getBoundingClientRect();
   const pos=applyPosition(rect.left,rect.top);
   savePosition(pos.left,pos.top);
