@@ -9,317 +9,133 @@
 
 <style>
 *{box-sizing:border-box}
-
-body{
-  margin:0;
-  padding:12px;
-  background:#101010;
-  color:white;
-  font-family:Arial,sans-serif;
-}
-
+body{margin:0;padding:12px;background:#101010;color:white;font-family:Arial,sans-serif}
 .container{max-width:900px;margin:auto}
-
-.panel{
-  background:#191919;
-  border:1px solid #bd922c;
-  border-radius:16px;
-  padding:16px;
-  box-shadow:0 5px 25px #0008;
-}
-
-.header{
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  gap:10px;
-  flex-wrap:wrap;
-  border-bottom:1px solid #51401b;
-  padding-bottom:12px;
-  margin-bottom:12px;
-}
-
+.panel{background:#191919;border:1px solid #bd922c;border-radius:16px;padding:16px;box-shadow:0 5px 25px #0008}
+.header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:1px solid #51401b;padding-bottom:12px;margin-bottom:12px}
 .brand{color:#e9bd4c;font-weight:bold;font-size:19px}
 .status{color:#80df9c;font-size:12px}
-
 h2{font-size:19px;margin:10px 0;color:#f1c75b}
-
-input{
-  width:100%;
-  padding:12px;
-  margin:7px 0;
-  border-radius:8px;
-  border:1px solid #555;
-  background:#292929;
-  color:white;
-}
-
-button{
-  border:0;
-  border-radius:9px;
-  padding:11px 13px;
-  cursor:pointer;
-  font-weight:bold;
-}
-
+input{width:100%;padding:12px;margin:7px 0;border-radius:8px;border:1px solid #555;background:#292929;color:white}
+button{border:0;border-radius:9px;padding:11px 13px;cursor:pointer;font-weight:bold}
 button:disabled{opacity:.5;cursor:not-allowed}
 .gold{background:#e5b83f;color:#171717}
 .dark{background:#333;color:white}
 .accept{background:#168b49;color:white;flex:1}
 .cancel{background:#b83232;color:white;flex:1}
-
 .hidden{display:none!important}
-
 #loginBox{padding:10px 0}
 #loginMessage,#message{color:#f1c75b;font-size:13px;margin-top:8px}
 .small{color:#999;font-size:12px}
 
-/* نافذة الطلبية العايمة */
+/* Popup */
 .order-popup{
-  position:fixed;
-  z-index:99999;
-  right:20px;
-  bottom:20px;
-  width:340px;
-  max-width:calc(100vw - 24px);
-  background:#171717;
-  border:2px solid #d6a72e;
-  border-radius:17px;
-  box-shadow:0 8px 35px #000c,0 0 18px #e8bb4330;
-  overflow:hidden;
-  animation:popupEnter .35s ease;
+ position:fixed;z-index:99999;right:20px;bottom:20px;
+ width:340px;max-width:calc(100vw - 24px);
+ background:#171717;border:2px solid #d6a72e;border-radius:17px;
+ box-shadow:0 8px 35px #000c,0 0 18px #e8bb4330;
+ overflow:hidden;animation:popupEnter .35s ease
 }
-
 @keyframes popupEnter{
-  from{transform:translateY(25px) scale(.94);opacity:0}
-  to{transform:translateY(0) scale(1);opacity:1}
+ from{transform:translateY(25px) scale(.94);opacity:0}
+ to{transform:translateY(0) scale(1);opacity:1}
 }
-
 @keyframes notificationPulse{
-  0%,100%{box-shadow:0 0 8px #e8bb4340}
-  50%{box-shadow:0 0 22px #e8bb43aa}
+ 0%,100%{box-shadow:0 0 8px #e8bb4340}
+ 50%{box-shadow:0 0 22px #e8bb43aa}
 }
-
 .popup-head{
-  width:100%;
-  background:linear-gradient(120deg,#252525,#111);
-  color:white;
-  padding:13px;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:8px;
-  text-align:left;
-  border-radius:0;
+ width:100%;background:linear-gradient(120deg,#252525,#111);
+ color:white;padding:13px;display:flex;align-items:center;
+ justify-content:space-between;gap:8px;text-align:left;border-radius:0
 }
-
-.popup-head.new-alert{
-  animation:notificationPulse 1.2s infinite;
-}
-
-.popup-head-left{
-  display:flex;
-  align-items:center;
-  gap:10px;
-  min-width:0;
-}
-
-.bell-icon{
-  font-size:25px;
-  color:#f1c75b;
-}
-
-.popup-title{
-  color:#f1c75b;
-  font-size:14px;
-  font-weight:bold;
-}
-
-.popup-subtitle{
-  color:#bbb;
-  font-size:12px;
-  margin-top:4px;
-}
-
+.popup-head.new-alert{animation:notificationPulse 1.2s infinite}
+.popup-head-left{display:flex;align-items:center;gap:10px;min-width:0}
+.bell-icon{font-size:25px;color:#f1c75b}
+.popup-title{color:#f1c75b;font-size:14px;font-weight:bold}
+.popup-subtitle{color:#bbb;font-size:12px;margin-top:4px}
 .popup-count{
-  background:#d52d2d;
-  color:white;
-  border-radius:50%;
-  min-width:25px;
-  height:25px;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  font-size:12px;
+ background:#d52d2d;color:white;border-radius:50%;min-width:25px;
+ height:25px;display:flex;align-items:center;justify-content:center;font-size:12px
 }
-
-.popup-arrow{
-  color:#f1c75b;
-  font-size:20px;
-  transition:transform .2s;
-}
-
-.order-popup.expanded .popup-arrow{
-  transform:rotate(180deg);
-}
-
-.popup-details{
-  display:none;
-  padding:14px;
-  border-top:1px solid #59451b;
-}
-
+.popup-arrow{color:#f1c75b;font-size:20px;transition:transform .2s}
+.order-popup.expanded .popup-arrow{transform:rotate(180deg)}
+.popup-details{display:none;padding:14px;border-top:1px solid #59451b}
 .order-popup.expanded .popup-details{display:block}
-
-.popup-table{
-  font-size:20px;
-  font-weight:bold;
-  color:#f1c75b;
-  margin-bottom:8px;
-}
-
-.popup-order-number{
-  color:#e9bd4c;
-  font-size:12px;
-  margin-bottom:8px;
-}
-
+.popup-table{font-size:20px;font-weight:bold;color:#f1c75b;margin-bottom:8px}
+.popup-order-number{color:#e9bd4c;font-size:12px;margin-bottom:8px}
 .popup-product{
-  display:flex;
-  justify-content:space-between;
-  gap:8px;
-  padding:8px 0;
-  border-bottom:1px solid #353535;
-  font-size:13px;
+ display:flex;justify-content:space-between;gap:8px;
+ padding:8px 0;border-bottom:1px solid #353535;font-size:13px
 }
-
-.popup-note{
-  color:#bbb;
-  font-size:12px;
-  margin-top:10px;
-}
-
-.popup-total{
-  color:#f1c75b;
-  font-size:19px;
-  font-weight:bold;
-  text-align:right;
-  margin:13px 0;
-}
-
-.popup-actions{
-  display:flex;
-  gap:8px;
-}
-
-.popup-actions button{
-  flex:1;
-  padding:12px 5px;
-  font-size:13px;
-}
-
-.popup-date{
-  color:#888;
-  font-size:11px;
-  margin-top:10px;
-}
-
-/* الطلبات المقبولة */
-.accepted-area{
-  margin-top:16px;
-}
-
+.popup-note{color:#bbb;font-size:12px;margin-top:10px}
+.popup-total{color:#f1c75b;font-size:19px;font-weight:bold;text-align:right;margin:13px 0}
+.popup-actions{display:flex;gap:8px}
+.popup-actions button{flex:1;padding:12px 5px;font-size:13px}
+.popup-date{color:#888;font-size:11px;margin-top:10px}
+.accepted-area{margin-top:16px}
 .accepted-card{
-  background:#193324;
-  border:1px solid #318b50;
-  border-radius:10px;
-  padding:11px;
-  margin-top:8px;
-  font-size:13px;
-  color:#a6edb9;
+ background:#193324;border:1px solid #318b50;border-radius:10px;
+ padding:11px;margin-top:8px;font-size:13px;color:#a6edb9
 }
-
 @media(max-width:600px){
-  body{padding:8px}
-  .panel{padding:12px}
-  .brand{font-size:16px}
-  .order-popup{
-    right:12px;
-    bottom:12px;
-    width:auto;
-    left:12px;
-    max-width:none;
-  }
-  .popup-head{padding:12px}
-  .popup-details{padding:12px}
+ body{padding:8px}.panel{padding:12px}.brand{font-size:16px}
+ .order-popup{right:12px;bottom:12px;width:auto;left:12px;max-width:none}
+ .popup-head{padding:12px}.popup-details{padding:12px}
 }
 </style>
 </head>
 
 <body>
 <div class="container">
-<div class="panel">
-
-<div class="header">
-  <div class="brand">☕ QR MENU STUDIO</div>
-  <div class="status" id="connection">● Connexion...</div>
-</div>
-
-<div id="loginBox">
-  <h2>Receiver — Connexion</h2>
-  <p class="small">Connectez-vous avec le compte propriétaire du restaurant.</p>
-  <input id="email" type="email" placeholder="Email">
-  <input id="password" type="password" placeholder="Mot de passe">
-  <button class="gold" style="width:100%" onclick="login()">Se connecter</button>
-  <p id="loginMessage"></p>
-</div>
-
-<div id="receiverBox" class="hidden">
-
-  <div style="display:flex;gap:7px;flex-wrap:wrap">
-    <button class="gold" onclick="enableSound()">🔔 Activer le son</button>
-    <button class="dark" onclick="enableNotifications()">Notifications</button>
+ <div class="panel">
+  <div class="header">
+   <div class="brand">☕ QR MENU STUDIO</div>
+   <div class="status" id="connection">● Connexion...</div>
   </div>
 
-  <p id="restaurantName" style="color:#e9bd4c;margin:12px 0"></p>
-  <p id="message"></p>
+  <div id="loginBox">
+   <h2>Receiver — Connexion</h2>
+   <p class="small">Connectez-vous avec votre compte restaurant.</p>
+   <input id="email" type="email" placeholder="Email">
+   <input id="password" type="password" placeholder="Mot de passe">
+   <button class="gold" style="width:100%" onclick="login()">Se connecter</button>
+   <p id="loginMessage"></p>
+  </div>
 
-  <div class="accepted-area" id="acceptedArea"></div>
+  <div id="receiverBox" class="hidden">
+   <div style="display:flex;gap:7px;flex-wrap:wrap">
+    <button class="gold" onclick="enableSound()">🔔 Activer le son</button>
+    <button class="dark" onclick="enableNotifications()">Notifications</button>
+    <button class="dark" onclick="logout()">Déconnexion</button>
+   </div>
+   <p id="restaurantName" style="color:#e9bd4c;margin:12px 0"></p>
+   <p id="message"></p>
+   <div class="accepted-area" id="acceptedArea"></div>
+  </div>
+ </div>
+</div>
 
-</div>
-</div>
-</div>
-
-<!-- النافذة العايمة -->
 <div class="order-popup hidden" id="orderPopup">
-
-  <button class="popup-head" id="popupHead" onclick="togglePopup()">
-
-    <div class="popup-head-left">
-      <div class="bell-icon">🔔</div>
-      <div>
-        <div class="popup-title">Nouvelle commande !</div>
-        <div class="popup-subtitle" id="popupSubtitle">
-          Cliquez pour voir les détails
-        </div>
-      </div>
-    </div>
-
-    <div style="display:flex;align-items:center;gap:9px">
-      <div class="popup-count" id="popupCount">1</div>
-      <div class="popup-arrow">⌄</div>
-    </div>
-
-  </button>
-
-  <div class="popup-details" id="popupDetails"></div>
-
+ <button class="popup-head" id="popupHead" onclick="togglePopup()">
+  <div class="popup-head-left">
+   <div class="bell-icon">🔔</div>
+   <div>
+    <div class="popup-title">Nouvelle commande !</div>
+    <div class="popup-subtitle" id="popupSubtitle">Cliquez pour voir les détails</div>
+   </div>
+  </div>
+  <div style="display:flex;align-items:center;gap:9px">
+   <div class="popup-count" id="popupCount">1</div>
+   <div class="popup-arrow">⌄</div>
+  </div>
+ </button>
+ <div class="popup-details" id="popupDetails"></div>
 </div>
 
 <script>
 const SUPABASE_URL="https://cfcdglrftthgipomlzol.supabase.co";
 const SUPABASE_KEY="sb_publishable_yTvwK5CS2zMQkSzkxgWpGw__0v_MXPC";
-
 const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
 let restaurantId=null;
@@ -331,424 +147,345 @@ let loading=false;
 let pendingOrders=[];
 let expanded=false;
 let acceptedTimers=new Map();
+let renderVersion=0;
 
 const el=id=>document.getElementById(id);
 
 async function login(){
-  const email=el("email").value.trim();
-  const password=el("password").value;
-
-  const {data,error}=await db.auth.signInWithPassword({
-    email,password
-  });
-
-  if(error){
-    el("loginMessage").textContent=error.message;
-    return;
-  }
-
-  await startReceiver(data.user);
+ const email=el("email").value.trim();
+ const password=el("password").value;
+ const {data,error}=await db.auth.signInWithPassword({email,password});
+ if(error){el("loginMessage").textContent=error.message;return}
+ await startReceiver(data.user);
 }
 
 async function startReceiver(user){
+ el("loginBox").classList.add("hidden");
+ el("receiverBox").classList.remove("hidden");
 
-  el("loginBox").classList.add("hidden");
-  el("receiverBox").classList.remove("hidden");
+ const {data:membership,error}=await db
+  .from("restaurant_members")
+  .select("restaurant_id")
+  .eq("user_id",user.id)
+  .in("role",["owner","cashier"]);
 
-  const {data:membership,error}=await db
-    .from("restaurant_members")
-    .select("restaurant_id")
-    .eq("user_id",user.id)
-    .eq("role","owner");
+ if(error){el("message").textContent=error.message;return}
+ if(!membership||membership.length===0){
+  el("message").textContent="Aucun restaurant associé à ce compte.";
+  return;
+ }
 
-  if(error){
-    el("message").textContent=error.message;
-    return;
-  }
+ restaurantId=membership[0].restaurant_id;
 
-  if(!membership||membership.length===0){
-    el("message").textContent="Aucun restaurant associé à ce compte.";
-    return;
-  }
+ const {data:restaurant,error:restaurantError}=await db
+  .from("restaurants").select("name").eq("id",restaurantId).single();
 
-  restaurantId=membership[0].restaurant_id;
+ if(restaurantError){el("message").textContent=restaurantError.message;return}
 
-  const {data:restaurant,error:restaurantError}=await db
-    .from("restaurants")
-    .select("name")
-    .eq("id",restaurantId)
-    .single();
+ el("restaurantName").textContent="Restaurant : "+restaurant.name;
+ el("connection").textContent="● Connecté";
 
-  if(restaurantError){
-    el("message").textContent=restaurantError.message;
-    return;
-  }
+ await loadOrders(true);
 
-  el("restaurantName").textContent="Restaurant : "+restaurant.name;
-  el("connection").textContent="● Connecté";
-
-  await loadOrders(true);
-
-  if(!polling){
-    polling=true;
-
-    setInterval(()=>{
-      if(restaurantId)loadOrders(false);
-    },5000);
-  }
+ if(!polling){
+  polling=true;
+  setInterval(()=>{
+   if(restaurantId)loadOrders(false);
+  },5000);
+ }
 }
 
 function enableSound(){
+ try{
+  const AudioClass=window.AudioContext||window.webkitAudioContext;
+  if(!AudioClass){alert("Son non supporté.");return}
+  if(!audioContext)audioContext=new AudioClass();
 
-  try{
-    const AudioClass=window.AudioContext||window.webkitAudioContext;
-
-    if(!AudioClass){
-      alert("Son non supporté.");
-      return;
-    }
-
-    if(!audioContext)audioContext=new AudioClass();
-
-    audioContext.resume().then(()=>{
-      soundEnabled=true;
-      playSound();
-      el("message").textContent="🔔 Son activé !";
-    });
-
-  }catch(error){
-    alert(error.message);
-  }
+  audioContext.resume().then(()=>{
+   soundEnabled=true;
+   playSound();
+   el("message").textContent="🔔 Son activé !";
+  });
+ }catch(error){alert(error.message)}
 }
 
 function playSound(){
+ if(!soundEnabled||!audioContext)return;
 
-  if(!soundEnabled||!audioContext)return;
-
-  [880,1100,880].forEach((frequency,index)=>{
-
-    const oscillator=audioContext.createOscillator();
-    const gain=audioContext.createGain();
-    const start=audioContext.currentTime+index*.25;
-
-    oscillator.frequency.value=frequency;
-    oscillator.type="sine";
-
-    gain.gain.setValueAtTime(.0001,start);
-    gain.gain.exponentialRampToValueAtTime(.25,start+.04);
-    gain.gain.exponentialRampToValueAtTime(.0001,start+.20);
-
-    oscillator.connect(gain);
-    gain.connect(audioContext.destination);
-
-    oscillator.start(start);
-    oscillator.stop(start+.22);
-  });
+ [880,1100,880].forEach((frequency,index)=>{
+  const oscillator=audioContext.createOscillator();
+  const gain=audioContext.createGain();
+  const start=audioContext.currentTime+index*.25;
+  oscillator.frequency.value=frequency;
+  oscillator.type="sine";
+  gain.gain.setValueAtTime(.0001,start);
+  gain.gain.exponentialRampToValueAtTime(.25,start+.04);
+  gain.gain.exponentialRampToValueAtTime(.0001,start+.20);
+  oscillator.connect(gain);
+  gain.connect(audioContext.destination);
+  oscillator.start(start);
+  oscillator.stop(start+.22);
+ });
 }
 
 async function enableNotifications(){
-
-  if(!("Notification" in window)){
-    alert("Notifications non supportées.");
-    return;
-  }
-
-  const permission=await Notification.requestPermission();
-
-  el("message").textContent=permission==="granted"
-    ?"Notifications activées !"
-    :"Autorisation refusée.";
+ if(!("Notification" in window)){
+  alert("Notifications non supportées.");return;
+ }
+ const permission=await Notification.requestPermission();
+ el("message").textContent=permission==="granted"
+  ?"Notifications activées !":"Autorisation refusée.";
 }
 
 function notifyNewOrder(order){
+ playSound();
 
-  playSound();
-
-  if("Notification" in window&&Notification.permission==="granted"){
-
-    const notification=new Notification("Nouvelle commande !",{
-      body:"Table "+order.table_number+" — "+Number(order.total).toFixed(3)+" TND"
-    });
-
-    notification.onclick=()=>{
-      window.focus();
-      notification.close();
-      expanded=true;
-      renderPopup();
-    };
-  }
+ if("Notification" in window&&Notification.permission==="granted"){
+  const notification=new Notification("Nouvelle commande !",{
+   body:"Table "+order.table_number+" — "+Number(order.total).toFixed(3)+" TND"
+  });
+  notification.onclick=()=>{
+   window.focus();
+   notification.close();
+   expanded=true;
+   renderPopup();
+  };
+ }
 }
 
 async function loadOrders(firstLoad){
+ if(loading||!restaurantId)return;
+ loading=true;
 
-  if(loading||!restaurantId)return;
+ try{
+  const {data:orders,error}=await db
+   .from("orders")
+   .select("id,table_number,status,customer_note,total,created_at")
+   .eq("restaurant_id",restaurantId)
+   .eq("status","pending")
+   .order("created_at",{ascending:false})
+   .limit(30);
 
-  loading=true;
+  if(error)throw error;
 
-  try{
+  const currentOrders=orders||[];
+  const currentIds=new Set(currentOrders.map(order=>order.id));
 
-    const {data:orders,error}=await db
-      .from("orders")
-      .select("id,table_number,status,customer_note,total,created_at")
-      .eq("restaurant_id",restaurantId)
-      .eq("status","pending")
-      .order("created_at",{ascending:false})
-      .limit(30);
+  // أول دخول: نسجّل الطلبات الموجودة دون إطلاق إنذار
+  if(knownOrderIds===null){
+   knownOrderIds=currentIds;
+  }else{
+   const newOrders=currentOrders.filter(order=>!knownOrderIds.has(order.id));
+   knownOrderIds=currentIds;
 
-    if(error)throw error;
-
-    const currentIds=new Set((orders||[]).map(order=>order.id));
-
-    if(knownOrderIds===null){
-      knownOrderIds=currentIds;
-    }else{
-
-      const newOrders=(orders||[]).filter(order=>!knownOrderIds.has(order.id));
-
-      knownOrderIds=currentIds;
-
-      if(newOrders.length){
-        newOrders.forEach(notifyNewOrder);
-        el("message").textContent="🔔 Nouvelle commande reçue !";
-      }
-    }
-
-    pendingOrders=orders||[];
-
-    renderPopup();
-
-    el("connection").textContent="● En ligne";
-    el("connection").style.color="#80df9c";
-
-  }catch(error){
-
-    el("connection").textContent="● Erreur";
-    el("connection").style.color="#ff7777";
-    el("message").textContent="Erreur : "+error.message;
-
-  }finally{
-    loading=false;
+   if(newOrders.length){
+    newOrders.forEach(notifyNewOrder);
+    el("message").textContent="🔔 Nouvelle commande reçue !";
+   }
   }
+
+  pendingOrders=currentOrders;
+  renderPopup();
+
+  el("connection").textContent="● En ligne";
+  el("connection").style.color="#80df9c";
+
+ }catch(error){
+  el("connection").textContent="● Erreur";
+  el("connection").style.color="#ff7777";
+  el("message").textContent="Erreur : "+error.message;
+ }finally{
+  loading=false;
+ }
 }
 
 function togglePopup(){
-
-  expanded=!expanded;
-  renderPopup();
+ expanded=!expanded;
+ renderPopup();
 }
 
 async function renderPopup(){
+ const popup=el("orderPopup");
+ const head=el("popupHead");
+ const details=el("popupDetails");
+ const thisRender=++renderVersion;
 
-  const popup=el("orderPopup");
-  const head=el("popupHead");
-  const details=el("popupDetails");
+ if(!pendingOrders.length){
+  popup.classList.add("hidden");
+  expanded=false;
+  return;
+ }
 
-  if(!pendingOrders.length){
-    popup.classList.add("hidden");
-    expanded=false;
-    return;
-  }
+ popup.classList.remove("hidden");
+ popup.classList.toggle("expanded",expanded);
+ head.classList.add("new-alert");
+ el("popupCount").textContent=pendingOrders.length;
 
-  popup.classList.remove("hidden");
-  popup.classList.toggle("expanded",expanded);
-  head.classList.add("new-alert");
+ if(pendingOrders.length===1){
+  el("popupSubtitle").textContent=
+   "Table "+pendingOrders[0].table_number+" — "+
+   Number(pendingOrders[0].total).toFixed(3)+" TND";
+ }else{
+  el("popupSubtitle").textContent=pendingOrders.length+" commandes en attente";
+ }
 
-  el("popupCount").textContent=pendingOrders.length;
-
-  if(pendingOrders.length===1){
-    el("popupSubtitle").textContent="Table "+pendingOrders[0].table_number+" — "+Number(pendingOrders[0].total).toFixed(3)+" TND";
-  }else{
-    el("popupSubtitle").textContent=pendingOrders.length+" commandes en attente";
-  }
-
-  if(!expanded){
-    details.innerHTML="";
-    return;
-  }
-
-  const order=pendingOrders[0];
-
-  details.innerHTML="<p class='small'>Chargement des détails...</p>";
-
-  const {data:items,error}=await db
-    .from("order_items")
-    .select("product_name,quantity,line_total")
-    .eq("order_id",order.id);
-
-  if(error){
-    details.textContent="Erreur : "+error.message;
-    return;
-  }
-
-  // نتثبتو اللي الطلبية مازالت هي نفسها
-  if(!pendingOrders.length||pendingOrders[0].id!==order.id)return;
-
+ if(!expanded){
   details.innerHTML="";
+  return;
+ }
 
-  const table=document.createElement("div");
-  table.className="popup-table";
-  table.textContent="Table "+order.table_number;
-  details.appendChild(table);
+ const order=pendingOrders[0];
+ details.innerHTML="<p class='small'>Chargement des détails...</p>";
 
-  const number=document.createElement("div");
-  number.className="popup-order-number";
-  number.textContent="Commande en attente";
-  details.appendChild(number);
+ const {data:items,error}=await db
+  .from("order_items")
+  .select("product_name,quantity,line_total")
+  .eq("order_id",order.id);
 
-  (items||[]).forEach(item=>{
+ if(thisRender!==renderVersion)return;
+ if(error){details.textContent="Erreur : "+error.message;return}
+ if(!pendingOrders.length||pendingOrders[0].id!==order.id)return;
 
-    const line=document.createElement("div");
-    line.className="popup-product";
+ details.innerHTML="";
 
-    const name=document.createElement("span");
-    name.textContent=item.quantity+" × "+item.product_name;
+ const table=document.createElement("div");
+ table.className="popup-table";
+ table.textContent="Table "+order.table_number;
+ details.appendChild(table);
 
-    const price=document.createElement("span");
-    price.textContent=Number(item.line_total).toFixed(3)+" TND";
+ const number=document.createElement("div");
+ number.className="popup-order-number";
+ number.textContent="Commande en attente";
+ details.appendChild(number);
 
-    line.append(name,price);
-    details.appendChild(line);
-  });
+ (items||[]).forEach(item=>{
+  const line=document.createElement("div");
+  line.className="popup-product";
 
-  if(order.customer_note){
+  const name=document.createElement("span");
+  name.textContent=item.quantity+" × "+item.product_name;
 
-    const note=document.createElement("div");
-    note.className="popup-note";
-    note.textContent="Note : "+order.customer_note;
-    details.appendChild(note);
-  }
+  const price=document.createElement("span");
+  price.textContent=Number(item.line_total).toFixed(3)+" TND";
 
-  const total=document.createElement("div");
-  total.className="popup-total";
-  total.textContent="Total : "+Number(order.total).toFixed(3)+" TND";
-  details.appendChild(total);
+  line.append(name,price);
+  details.appendChild(line);
+ });
 
-  const date=document.createElement("div");
-  date.className="popup-date";
-  date.textContent=new Date(order.created_at).toLocaleString("fr-FR");
-  details.appendChild(date);
+ if(order.customer_note){
+  const note=document.createElement("div");
+  note.className="popup-note";
+  note.textContent="Note : "+order.customer_note;
+  details.appendChild(note);
+ }
 
-  const actions=document.createElement("div");
-  actions.className="popup-actions";
+ const total=document.createElement("div");
+ total.className="popup-total";
+ total.textContent="Total : "+Number(order.total).toFixed(3)+" TND";
+ details.appendChild(total);
 
-  const acceptButton=document.createElement("button");
-  acceptButton.className="accept";
-  acceptButton.textContent="✓ Acceptée";
-  acceptButton.onclick=()=>updateOrderStatus(order.id,"accepted",acceptButton);
+ const date=document.createElement("div");
+ date.className="popup-date";
+ date.textContent=new Date(order.created_at).toLocaleString("fr-FR");
+ details.appendChild(date);
 
-  const cancelButton=document.createElement("button");
-  cancelButton.className="cancel";
-  cancelButton.textContent="✕ Refusée";
-  cancelButton.onclick=()=>updateOrderStatus(order.id,"cancelled",cancelButton);
+ const actions=document.createElement("div");
+ actions.className="popup-actions";
 
-  actions.append(acceptButton,cancelButton);
-  details.appendChild(actions);
+ const acceptButton=document.createElement("button");
+ acceptButton.className="accept";
+ acceptButton.textContent="✓ Acceptée";
+ acceptButton.onclick=()=>updateOrderStatus(order.id,"accepted",acceptButton);
+
+ const cancelButton=document.createElement("button");
+ cancelButton.className="cancel";
+ cancelButton.textContent="✕ Refusée";
+ cancelButton.onclick=()=>updateOrderStatus(order.id,"cancelled",cancelButton);
+
+ actions.append(acceptButton,cancelButton);
+ details.appendChild(actions);
 }
 
 async function updateOrderStatus(orderId,newStatus,button){
+ if(!restaurantId)return;
 
-  if(!restaurantId)return;
+ const confirmation=newStatus==="accepted"
+  ?"Accepter cette commande ?":"Refuser cette commande ?";
+ if(!confirm(confirmation))return;
 
-  const confirmation=newStatus==="accepted"
-    ?"Accepter cette commande ?"
-    :"Refuser cette commande ?";
+ const actions=button.closest(".popup-actions");
+ const buttons=actions.querySelectorAll("button");
+ buttons.forEach(b=>b.disabled=true);
+ button.textContent="En cours...";
 
-  if(!confirm(confirmation))return;
+ try{
+  const {data:updatedOrder,error}=await db
+   .from("orders")
+   .update({status:newStatus})
+   .eq("id",orderId)
+   .eq("restaurant_id",restaurantId)
+   .eq("status","pending")
+   .select("id,status")
+   .single();
 
-  const actions=button.closest(".popup-actions");
-  const buttons=actions.querySelectorAll("button");
-
-  buttons.forEach(b=>b.disabled=true);
-  button.textContent="En cours...";
-
-  try{
-
-    const {data:updatedOrder,error}=await db
-      .from("orders")
-      .update({status:newStatus})
-      .eq("id",orderId)
-      .eq("restaurant_id",restaurantId)
-      .eq("status","pending")
-      .select("id,status")
-      .single();
-
-    if(error)throw error;
-
-    if(!updatedOrder||updatedOrder.status!==newStatus){
-      throw new Error("La mise à jour n'a pas été confirmée.");
-    }
-
-    const order=pendingOrders.find(o=>o.id===orderId);
-
-    if(newStatus==="accepted"){
-
-      showAcceptedOrder(order);
-
-      el("message").textContent="✅ Commande acceptée.";
-
-    }else{
-
-      el("message").textContent="❌ Commande refusée.";
-    }
-
-    pendingOrders=pendingOrders.filter(o=>o.id!==orderId);
-
-    if(pendingOrders.length){
-      expanded=true;
-    }else{
-      expanded=false;
-    }
-
-    renderPopup();
-
-    await loadOrders(false);
-
-  }catch(error){
-
-    el("message").textContent="Erreur : "+error.message;
-
-    buttons.forEach(b=>b.disabled=false);
-    button.textContent=newStatus==="accepted"?"✓ Acceptée":"✕ Refusée";
+  if(error)throw error;
+  if(!updatedOrder||updatedOrder.status!==newStatus){
+   throw new Error("La mise à jour n'a pas été confirmée.");
   }
+
+  const order=pendingOrders.find(o=>o.id===orderId);
+
+  if(newStatus==="accepted"){
+   showAcceptedOrder(order);
+   el("message").textContent="✅ Commande acceptée.";
+  }else{
+   el("message").textContent="❌ Commande refusée.";
+  }
+
+  pendingOrders=pendingOrders.filter(o=>o.id!==orderId);
+  expanded=pendingOrders.length>0;
+
+  renderPopup();
+  await loadOrders(false);
+
+ }catch(error){
+  el("message").textContent="Erreur : "+error.message;
+  buttons.forEach(b=>b.disabled=false);
+  button.textContent=newStatus==="accepted"?"✓ Acceptée":"✕ Refusée";
+ }
 }
 
 function showAcceptedOrder(order){
+ if(!order)return;
 
-  if(!order)return;
+ const area=el("acceptedArea");
+ const card=document.createElement("div");
+ card.className="accepted-card";
+ card.textContent=
+  "✓ Commande acceptée — Table "+order.table_number+
+  " — Suppression dans 10 minutes.";
 
-  const area=el("acceptedArea");
+ area.prepend(card);
 
-  const card=document.createElement("div");
-  card.className="accepted-card";
+ if(acceptedTimers.has(order.id)){
+  clearTimeout(acceptedTimers.get(order.id));
+ }
 
-  card.textContent=
-    "✓ Commande acceptée — Table "+order.table_number+
-    " — Suppression dans 10 minutes.";
+ const timer=setTimeout(()=>{
+  card.remove();
+  acceptedTimers.delete(order.id);
+ },600000);
 
-  area.prepend(card);
-
-  const timer=setTimeout(()=>{
-
-    card.remove();
-    acceptedTimers.delete(order.id);
-
-  },600000);
-
-  acceptedTimers.set(order.id,timer);
+ acceptedTimers.set(order.id,timer);
 }
 
 async function logout(){
-
-  await db.auth.signOut();
-  location.reload();
+ await db.auth.signOut();
+ location.reload();
 }
 
 db.auth.getSession().then(async({data})=>{
-
-  if(data.session){
-    await startReceiver(data.session.user);
-  }
-
+ if(data.session)await startReceiver(data.session.user);
 });
 </script>
 </body>
